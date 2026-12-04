@@ -10,7 +10,13 @@ src/
     scramble-engine/   ScrambleProvider; random-state queue via /api/scramble; training modes; case-scramble.ts (server: solve case state → face-turn scramble); TNoodle seam
     timer-engine/      machine.ts (state machine, inspection, splits), stats.ts (ao/mo/SD/PB/histogram), format.ts, import-export.ts (JSON/CSV/csTimer)
     retention-engine/  FSRS (ts-fsrs) wrapper, grading from timed reviews
+    training-engine/   review queue, case presentation, recognition options, grading, mastery status
+    cross-engine/      optimal cross solver (IDA*, pair pruning), colour relabelling, plan checking
+    cube-engine/case-check.ts  checks ANY typed algorithm against a case goal on cube state
   data/algorithms/     Canonical algorithm data (zod schema), 2-look OLL/PLL, full PLL
+  data/cross-inserts/  search-generated cross insert catalogue (scripts/gen-cross-inserts.gen.ts)
+  data/f2l-inserts/    F2L basic insertions (separate dataset)
+  data/lessons/        lesson content with verified demos
   lib/database/        Dexie (IndexedDB) offline-first store + session/import/export helpers
   hooks/use-timer.ts   Wires timer engine to keyboard/touch, scrambles, alerts, shortcuts and Dexie
   stores/              zustand: persisted settings (incl. key bindings), UI state (focus mode, toasts)

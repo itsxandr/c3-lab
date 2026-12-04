@@ -1,4 +1,4 @@
-# Database schema (Dexie / IndexedDB, v2)
+# Database schema (Dexie / IndexedDB, v3)
 
 | Table | Key | Indexes | Notes |
 |---|---|---|---|
@@ -7,6 +7,8 @@
 | userAlgorithms | caseId | status | status ladder unlearned→mastered, preferredAlg, notes |
 | reviewCards | id (`caseId:skill`) | caseId, skill, card.due | FSRS card per case per skill (recognition/recall/execution) |
 | reviewLogs | id | caseId, skill, createdAt | grade, ms, mistakes |
+| crossAttempts (v3) | id | createdAt, mode | mode (inspection/drill), color, scramble, plan, solved, length, optimal, ms |
+| lessonProgress (v3) | lessonId | | completedAt |
 
 Canonical algorithm definitions live in `src/data/algorithms` (versioned in git), never in the DB.
 

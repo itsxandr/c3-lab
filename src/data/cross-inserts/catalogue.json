@@ -1,0 +1,219 @@
+[
+  {
+    "id": "cross-df-fr-flipped",
+    "target": "DF",
+    "position": "FR",
+    "orientation": "flipped",
+    "layer": "middle",
+    "moves": 1,
+    "solutions": [
+      "F"
+    ],
+    "setup": "F'"
+  },
+  {
+    "id": "cross-df-fl-flipped",
+    "target": "DF",
+    "position": "FL",
+    "orientation": "flipped",
+    "layer": "middle",
+    "moves": 1,
+    "solutions": [
+      "F'"
+    ],
+    "setup": "F"
+  },
+  {
+    "id": "cross-df-uf-oriented",
+    "target": "DF",
+    "position": "UF",
+    "orientation": "oriented",
+    "layer": "top",
+    "moves": 1,
+    "solutions": [
+      "F2"
+    ],
+    "setup": "F2'"
+  },
+  {
+    "id": "cross-df-ur-oriented",
+    "target": "DF",
+    "position": "UR",
+    "orientation": "oriented",
+    "layer": "top",
+    "moves": 2,
+    "solutions": [
+      "U F2"
+    ],
+    "setup": "F2' U'"
+  },
+  {
+    "id": "cross-df-ub-oriented",
+    "target": "DF",
+    "position": "UB",
+    "orientation": "oriented",
+    "layer": "top",
+    "moves": 2,
+    "solutions": [
+      "U2 F2"
+    ],
+    "setup": "F2' U2'"
+  },
+  {
+    "id": "cross-df-ul-oriented",
+    "target": "DF",
+    "position": "UL",
+    "orientation": "oriented",
+    "layer": "top",
+    "moves": 2,
+    "solutions": [
+      "U' F2"
+    ],
+    "setup": "F2' U"
+  },
+  {
+    "id": "cross-df-fr-oriented",
+    "target": "DF",
+    "position": "FR",
+    "orientation": "oriented",
+    "layer": "middle",
+    "moves": 3,
+    "solutions": [
+      "D R' D'"
+    ],
+    "setup": "D R D'"
+  },
+  {
+    "id": "cross-df-fl-oriented",
+    "target": "DF",
+    "position": "FL",
+    "orientation": "oriented",
+    "layer": "middle",
+    "moves": 3,
+    "solutions": [
+      "D' L D"
+    ],
+    "setup": "D' L' D"
+  },
+  {
+    "id": "cross-df-br-oriented",
+    "target": "DF",
+    "position": "BR",
+    "orientation": "oriented",
+    "layer": "middle",
+    "moves": 3,
+    "solutions": [
+      "D R D'"
+    ],
+    "setup": "D R' D'"
+  },
+  {
+    "id": "cross-df-br-flipped",
+    "target": "DF",
+    "position": "BR",
+    "orientation": "flipped",
+    "layer": "middle",
+    "moves": 3,
+    "solutions": [
+      "D2 B' D2",
+      "R2 F R2"
+    ],
+    "setup": "D2' B D2'"
+  },
+  {
+    "id": "cross-df-bl-oriented",
+    "target": "DF",
+    "position": "BL",
+    "orientation": "oriented",
+    "layer": "middle",
+    "moves": 3,
+    "solutions": [
+      "D' L' D"
+    ],
+    "setup": "D' L D"
+  },
+  {
+    "id": "cross-df-bl-flipped",
+    "target": "DF",
+    "position": "BL",
+    "orientation": "flipped",
+    "layer": "middle",
+    "moves": 3,
+    "solutions": [
+      "D2 B D2",
+      "L2 F' L2"
+    ],
+    "setup": "D2' B' D2'"
+  },
+  {
+    "id": "cross-df-ur-flipped",
+    "target": "DF",
+    "position": "UR",
+    "orientation": "flipped",
+    "layer": "top",
+    "moves": 3,
+    "solutions": [
+      "R' F R"
+    ],
+    "setup": "R' F' R"
+  },
+  {
+    "id": "cross-df-ul-flipped",
+    "target": "DF",
+    "position": "UL",
+    "orientation": "flipped",
+    "layer": "top",
+    "moves": 3,
+    "solutions": [
+      "L F' L'"
+    ],
+    "setup": "L F L'"
+  },
+  {
+    "id": "cross-df-df-flipped",
+    "target": "DF",
+    "position": "DF",
+    "orientation": "flipped",
+    "layer": "bottom",
+    "moves": 4,
+    "solutions": [
+      "D R D' F",
+      "D' L' D F'",
+      "F D' L D",
+      "F' D R' D'"
+    ],
+    "setup": "F' D R' D'"
+  },
+  {
+    "id": "cross-df-uf-flipped",
+    "target": "DF",
+    "position": "UF",
+    "orientation": "flipped",
+    "layer": "top",
+    "moves": 4,
+    "solutions": [
+      "U L F' L'",
+      "U' R' F R",
+      "F D R' D'",
+      "F' D' L D",
+      "R U' R' F",
+      "L' U L F'"
+    ],
+    "setup": "L F L' U'"
+  },
+  {
+    "id": "cross-df-ub-flipped",
+    "target": "DF",
+    "position": "UB",
+    "orientation": "flipped",
+    "layer": "top",
+    "moves": 4,
+    "solutions": [
+      "U R' F R",
+      "U' L F' L'",
+      "R U R' F",
+      "L' U' L F'"
+    ],
+    "setup": "R' F' R U'"
+  }
+]

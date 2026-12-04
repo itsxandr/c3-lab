@@ -58,7 +58,24 @@ export interface ReviewLogRow {
   createdAt: number;
 }
 
+export interface CrossAttemptRow {
+  id: string;
+  mode: "inspection" | "drill";
+  color: string;
+  scramble: string;
+  plan: string;
+  solved: boolean;
+  length: number;
+  optimal: number;
+  ms: number;
+  createdAt: number;
+}
+
+export interface LessonProgressRow { lessonId: string; completedAt: number }
+
 export class CubeLabDB extends Dexie {
+  crossAttempts!: EntityTable<CrossAttemptRow, "id">;
+  lessonProgress!: EntityTable<LessonProgressRow, "lessonId">;
   sessions!: EntityTable<SessionRow, "id">;
   solves!: EntityTable<SolveRow, "id">;
   userAlgorithms!: EntityTable<UserAlgorithmRow, "caseId">;
@@ -76,6 +93,10 @@ export class CubeLabDB extends Dexie {
     });
     this.version(2).stores({
       solves: "id, sessionId, createdAt, [sessionId+createdAt], caseId",
+    });
+    this.version(3).stores({
+      crossAttempts: "id, createdAt, mode",
+      lessonProgress: "lessonId",
     });
   }
 }
