@@ -86,6 +86,18 @@ export const cubingJsProvider: ScrambleProvider = {
   },
 };
 
+/** Face-turn setup for one specific case (server-solved); falls back to the raw setup offline. */
+export async function caseSetupScramble(caseId: string): Promise<string> {
+  const c = ALL_CASES.find((x) => x.id === caseId);
+  try {
+    const res = await fetch(`/api/scramble?case=${caseId}`);
+    if (!res.ok) throw new Error(String(res.status));
+    return (await res.json()).scrambles[0].scramble;
+  } catch {
+    return c ? (c.setup ?? invertAlg(c.algs[0])) : "";
+  }
+}
+
 /** Training scramble for a random case of the mode. Falls back to the raw setup when offline. */
 export async function trainingScramble(mode: Exclude<TrainingMode, "333">): Promise<Scramble> {
   const cases = TRAINING_MODES.find((m) => m.id === mode)!.cases;

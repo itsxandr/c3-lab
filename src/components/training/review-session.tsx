@@ -1,0 +1,229 @@
+"use client";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type { Grade } from "ts-fsrs";
+import { Button } from "@/components/ui/modal";
+import { ALL_CASES, type AlgorithmCase } from "@/data/algorithms";
+import { checkCaseAlg, goalForCase } from "@/engines/cube-engine/case-check";
+import { Rating, type Skill } from "@/engines/retention-engine";
+import { GRADE_LABELS, presentCase, recognitionOptions, suggestGrade, type QueueItem } from "@/engines/training-engine";
+import { formatMs } from "@/engines/timer-engine";
+import { recordReview } from "@/lib/database";
+import { caseSetupScramble } from "@/engines/scramble-engine";
+import { CaseView } from "./case-view";
+
+const GRADES: Grade[] = [Rating.Again, Rating.Hard, Rating.Good, Rating.Easy];
+
+interface Result {
+  correct: boolean;
+  ms: number;
+  detail?: string;
+}
+
+function label(c: AlgorithmCase) {
+  return `${c.stage.toUpperCase().replace("2LK-", "2-look ")} · ${c.name}`;
+}
+
+export function ReviewSession({ items, onDone }: { items: QueueItem[]; onDone: (graded: number) => void }) {
+  const [i, setI] = useState(0);
+  const [graded, setGraded] = useState(0);
+  const item = items[i];
+  const c = useMemo(() => ALL_CASES.find((x) => x.id === item?.caseId), [item]);
+  const setup = useMemo(() => (c ? presentCase(c) : ""), [c, i]); // eslint-disable-line react-hooks/exhaustive-deps
+  const [result, setResult] = useState<Result | null>(null);
+  const [execSetup, setExecSetup] = useState<{ i: number; s: string } | null>(null);
+  const viewSetup = execSetup && execSetup.i === i ? execSetup.s : setup;
+
+  const next = useCallback(() => {
+    setResult(null);
+    if (i + 1 >= items.length) onDone(graded + 1);
+    else setI(i + 1);
+  }, [i, items.length, onDone, graded]);
+
+  const grade = useCallback(
+    async (g: Grade) => {
+      if (!item || !result) return;
+      await recordReview({ caseId: item.caseId, skill: item.skill, grade: g, ms: Math.round(result.ms), mistakes: result.correct ? 0 : 1 });
+      setGraded((n) => n + 1);
+      next();
+    },
+    [item, result, next],
+  );
+
+  const suggested = c && result ? suggestGrade(item.skill, c, result.correct, result.ms) : null;
+
+  // grade keys once answered: 1-4, Enter = suggested
+  useEffect(() => {
+    if (!result) return;
+    const k = (e: KeyboardEvent) => {
+      if ((e.target as HTMLElement)?.tagName === "INPUT") return;
+      const n = Number(e.key);
+      if (n >= 1 && n <= 4) grade(GRADES[n - 1]);
+      else if (e.key === "Enter" && suggested) grade(suggested);
+    };
+    window.addEventListener("keydown", k);
+    return () => window.removeEventListener("keydown", k);
+  }, [result, grade, suggested]);
+
+  if (!item || !c) return null;
+
+  return (
+    <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
+      <div className="max-h-[70vh]">
+        <CaseView key={`${i}`} c={c} setup={viewSetup} />
+      </div>
+      <div className="flex flex-col gap-4">
+        <div className="flex items-center justify-between text-sm text-muted">
+          <span className="uppercase tracking-widest">{item.skill}{item.isNew && <span className="ml-2 rounded bg-lime px-1.5 text-[10px] text-black">NEW</span>}</span>
+          <span>{i + 1} / {items.length}</span>
+        </div>
+        {!result && item.skill === "recognition" && <Recognition key={i} c={c} onAnswer={setResult} />}
+        {!result && item.skill === "recall" && <Recall key={i} c={c} setup={setup} onAnswer={setResult} />}
+        {!result && item.skill === "execution" && <Execution key={i} c={c} onAnswer={setResult} onSetup={(s) => setExecSetup({ i, s })} />}
+        {result && (
+          <div className="rounded-2xl border border-line bg-card p-4">
+            <div className={`text-lg font-semibold ${result.correct ? "text-lime" : "text-danger"}`}>{result.correct ? "Correct" : "Not quite"} · {formatMs(result.ms)}s</div>
+            {result.detail && <p className="mt-1 text-sm text-muted">{result.detail}</p>}
+            <div className="mt-3 text-sm">{label(c)}</div>
+            <div className="font-mono text-sm text-silver">{c.algs[0]}</div>
+            <div className="mt-4 grid grid-cols-4 gap-2">
+              {GRADES.map((g, k) => (
+                <Button key={g} variant={g === suggested ? "primary" : "ghost"} onClick={() => grade(g)}>
+                  {GRADE_LABELS[g]} <span className="text-[10px] opacity-60">{k + 1}</span>
+                </Button>
+              ))}
+            </div>
+            <p className="mt-2 text-xs text-muted">Enter accepts the suggested grade.</p>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function useStartTime() {
+  const t = useRef(0);
+  useEffect(() => {
+    t.current = performance.now();
+  }, []);
+  return t;
+}
+
+function Recognition({ c, onAnswer }: { c: AlgorithmCase; onAnswer: (r: Result) => void }) {
+  const opts = useMemo(() => recognitionOptions(c, ALL_CASES), [c]);
+  const start = useStartTime();
+  const answer = useCallback(
+    (o: AlgorithmCase) => onAnswer({ correct: o.id === c.id, ms: performance.now() - start.current, detail: o.id === c.id ? undefined : `You picked ${o.name}.` }),
+    [c, onAnswer, start],
+  );
+  useEffect(() => {
+    const k = (e: KeyboardEvent) => {
+      const n = Number(e.key);
+      if (n >= 1 && n <= opts.length) answer(opts[n - 1]);
+    };
+    window.addEventListener("keydown", k);
+    return () => window.removeEventListener("keydown", k);
+  }, [opts, answer]);
+  return (
+    <div className="flex flex-col gap-2">
+      <p className="text-sm text-muted">Which case is this? (keys 1–4)</p>
+      {opts.map((o, k) => (
+        <Button key={o.id} onClick={() => answer(o)} className="text-left">
+          <span className="mr-2 text-muted">{k + 1}</span>{o.name}{o.group && <span className="ml-2 text-xs text-muted">{o.group}</span>}
+        </Button>
+      ))}
+    </div>
+  );
+}
+
+function Recall({ c, setup, onAnswer }: { c: AlgorithmCase; setup: string; onAnswer: (r: Result) => void }) {
+  const [text, setText] = useState("");
+  const [busy, setBusy] = useState(false);
+  const start = useStartTime();
+  return (
+    <form
+      className="flex flex-col gap-3"
+      onSubmit={async (e) => {
+        e.preventDefault();
+        setBusy(true);
+        const ms = performance.now() - start.current;
+        const r = await checkCaseAlg(setup, text, goalForCase(c.stage, c.group));
+        setBusy(false);
+        onAnswer({
+          correct: r.ok,
+          ms,
+          detail: r.ok ? (c.algs.includes(text.trim()) ? undefined : "Different from the stored algorithm, but it works on the cube.") : r.reason === "invalid-notation" ? "That isn't valid notation." : "That algorithm doesn't solve this case.",
+        });
+      }}
+    >
+      <p className="text-sm text-muted">Type the algorithm for <b className="text-ink">{label(c)}</b> (from this angle, or any angle: a U turn before is allowed).</p>
+      <input autoFocus value={text} onChange={(e) => setText(e.target.value)} placeholder="R U R' U' …" className="rounded-lg border border-line bg-card-2 px-3 py-2 font-mono" />
+      <div className="flex gap-2">
+        <Button variant="primary" type="submit" disabled={busy}>Check</Button>
+        <Button type="button" onClick={() => onAnswer({ correct: false, ms: performance.now() - start.current, detail: "Skipped." })}>I don&apos;t know</Button>
+      </div>
+    </form>
+  );
+}
+
+function Execution({ c, onAnswer, onSetup }: { c: AlgorithmCase; onAnswer: (r: Result) => void; onSetup: (s: string) => void }) {
+  const [phase, setPhase] = useState<"wait" | "run" | "done">("wait");
+  const [scramble, setScramble] = useState<string | null>(null);
+  useEffect(() => {
+    let cancelled = false;
+    caseSetupScramble(c.id).then((s) => {
+      if (cancelled) return;
+      setScramble(s);
+      onSetup(s);
+    });
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [c.id]);
+  const [t0, setT0] = useState(0);
+  const [ms, setMs] = useState(0);
+  const [now, setNow] = useState(0);
+  useEffect(() => {
+    if (phase !== "run") return;
+    let raf = 0;
+    const loop = () => {
+      setNow(performance.now());
+      raf = requestAnimationFrame(loop);
+    };
+    raf = requestAnimationFrame(loop);
+    return () => cancelAnimationFrame(raf);
+  }, [phase]);
+  useEffect(() => {
+    const k = (e: KeyboardEvent) => {
+      if (e.code !== "Space" || e.repeat) return;
+      e.preventDefault();
+      if (phase === "wait") {
+        setT0(e.timeStamp);
+        setPhase("run");
+      } else if (phase === "run") {
+        setMs(e.timeStamp - t0);
+        setPhase("done");
+      }
+    };
+    window.addEventListener("keydown", k);
+    return () => window.removeEventListener("keydown", k);
+  }, [phase, t0]);
+  return (
+    <div className="flex flex-col gap-3">
+      <p className="text-sm text-muted">Apply this setup to a solved cube (white bottom, green front):</p>
+      <p data-testid="exec-setup" className="font-mono text-silver">{scramble ?? "…"}</p>
+      <p className="text-sm text-muted">That&apos;s <b className="text-ink">{label(c)}</b>. Press <kbd className="rounded bg-card-2 px-1">Space</kbd>, execute from memory, and press Space again.</p>
+      <div className="tabular text-center text-6xl font-semibold">{formatMs(phase === "run" ? now - t0 : ms)}</div>
+      {phase === "done" && (
+        <div className="grid grid-cols-2 gap-2">
+          <Button variant="primary" onClick={() => onAnswer({ correct: true, ms })}>Clean execution</Button>
+          <Button onClick={() => onAnswer({ correct: false, ms, detail: "Marked as a mistake." })}>Made a mistake</Button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+export function skillLabel(s: Skill) {
+  return s === "recognition" ? "Recognition" : s === "recall" ? "Recall" : "Execution";
+}

@@ -73,3 +73,20 @@ describe("local database", () => {
     ]);
   });
 });
+
+describe("training storage", () => {
+  it("records reviews per skill and derives status", async () => {
+    const { setLearning, learningCaseIds, recordReview } = await import("@/lib/database");
+    const { Rating } = await import("@/engines/retention-engine");
+    const d = fresh();
+    await setLearning(["pll-t", "pll-ua"], true, d);
+    expect((await learningCaseIds(d)).sort()).toEqual(["pll-t", "pll-ua"]);
+    await recordReview({ caseId: "pll-t", skill: "recall", grade: Rating.Good, ms: 8000 }, d);
+    await recordReview({ caseId: "pll-t", skill: "recognition", grade: Rating.Easy, ms: 900 }, d);
+    expect(await d.reviewCards.count()).toBe(2);
+    expect(await d.reviewLogs.count()).toBe(2);
+    expect((await d.userAlgorithms.get("pll-t"))?.status).toBe("recognized");
+    await setLearning(["pll-ua"], false, d);
+    expect(await learningCaseIds(d)).toEqual(["pll-t"]);
+  });
+});

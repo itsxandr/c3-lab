@@ -8,7 +8,8 @@
 - `database.test.ts` — Dexie persistence (fake-indexeddb) and FSRS card storage.
 
 - `timer-m2.test.ts` — split mode, inspection alerts, hand-calculated stats fixture (ao/mo/trim/SD/DNF), PB detection, histogram, formatting, JSON/CSV/csTimer import-export.
+- `training-engine.test.ts` — case checker accepts any correct alg from any angle, rejects wrong/junk, 2-look goals; queue ordering/capping; recognition options; grading; status derivation.
 - `case-scramble.test.ts` — training scrambles are face-turn only and reproduce their case.
 
 End-to-end (`pnpm build && pnpm test:e2e`, Playwright; set `CHROME_PATH` to use an installed Chrome, otherwise `pnpm exec playwright install chromium` once):
-keyboard solves + persistence, 12 quick solves with no missed/double starts, short-hold rejection, penalty shortcuts + delete/undo, sessions, split mode, PLL training mode, csTimer import, 3D lab render.
+keyboard solves + persistence, 12 quick solves with no missed/double starts, short-hold rejection, penalty shortcuts + delete/undo, sessions, split mode, PLL training mode, csTimer import, 3D lab render; training: learn a set and complete a mixed review across all three skills.

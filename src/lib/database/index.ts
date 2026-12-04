@@ -3,6 +3,9 @@
  * every row has `updatedAt` so a sync layer can diff.
  */
 import Dexie, { type EntityTable } from "dexie";
+import { newCard as _newCard, review as _review } from "@/engines/retention-engine";
+import { deriveStatus as _deriveStatus } from "@/engines/training-engine";
+import type { Grade } from "ts-fsrs";
 import type { Card } from "ts-fsrs";
 import type { Penalty, PortableSession } from "@/engines/timer-engine";
 import type { ScrambleSource } from "@/engines/scramble-engine";
@@ -168,4 +171,55 @@ export async function importSessions(sessions: PortableSession[], d = db()): Pro
     }
   });
   return count;
+}
+
+// ---------------- training ----------------
+
+/** Mark cases as being learned (or not). Never downgrades an already-progressed status. */
+export async function setLearning(caseIds: string[], learning: boolean, d = db()) {
+  const now = Date.now();
+  await d.transaction("rw", d.userAlgorithms, async () => {
+    for (const caseId of caseIds) {
+      const cur = await d.userAlgorithms.get(caseId);
+      if (learning) {
+        if (!cur || cur.status === "unlearned") await d.userAlgorithms.put({ ...(cur ?? { caseId }), caseId, status: "learning", updatedAt: now });
+      } else if (cur) {
+        await d.userAlgorithms.put({ ...cur, status: "unlearned", updatedAt: now });
+      }
+    }
+  });
+}
+
+export async function learningCaseIds(d = db()): Promise<string[]> {
+  return (await d.userAlgorithms.toArray()).filter((u) => u.status !== "unlearned").map((u) => u.caseId);
+}
+
+/** Apply an FSRS review for one skill of one case, log it, and refresh the case's mastery status. */
+export async function recordReview(
+  r: { caseId: string; skill: Skill; grade: Grade; ms?: number; mistakes?: number; at?: Date },
+  d = db(),
+) {
+  const at = r.at ?? new Date();
+  const id = `${r.caseId}:${r.skill}`;
+  await d.transaction("rw", d.reviewCards, d.reviewLogs, d.userAlgorithms, async () => {
+    const existing = await d.reviewCards.get(id);
+    const { card } = _review(existing?.card ?? _newCard(at), r.grade, at);
+    await d.reviewCards.put({ id, caseId: r.caseId, skill: r.skill, card, updatedAt: at.getTime() });
+    await d.reviewLogs.add({ id: newId(), caseId: r.caseId, skill: r.skill, grade: r.grade, ms: r.ms, mistakes: r.mistakes, createdAt: at.getTime() });
+    const cards = await d.reviewCards.where("caseId").equals(r.caseId).toArray();
+    const bySkill = Object.fromEntries(cards.map((c) => [c.skill, c.card]));
+    const cur = await d.userAlgorithms.get(r.caseId);
+    const status = _deriveStatus(true, bySkill);
+    await d.userAlgorithms.put({ ...(cur ?? { caseId: r.caseId }), caseId: r.caseId, status, updatedAt: at.getTime() });
+  });
+}
+
+export async function setPreferredAlg(caseId: string, alg: string | undefined, d = db()) {
+  const cur = await d.userAlgorithms.get(caseId);
+  await d.userAlgorithms.put({ ...(cur ?? { caseId, status: "unlearned" as const }), caseId, preferredAlg: alg, updatedAt: Date.now() });
+}
+
+export async function setNotes(caseId: string, notes: string, d = db()) {
+  const cur = await d.userAlgorithms.get(caseId);
+  await d.userAlgorithms.put({ ...(cur ?? { caseId, status: "unlearned" as const }), caseId, notes: notes || undefined, updatedAt: Date.now() });
 }
