@@ -7,4 +7,8 @@
 - `scramble.test.ts` — random-state scramble generation.
 - `database.test.ts` — Dexie persistence (fake-indexeddb) and FSRS card storage.
 
-Planned: Playwright end-to-end (keyboard solve flow, persistence, offline). A manual browser check of timer + 3D Lab was done for v0.1.
+- `timer-m2.test.ts` — split mode, inspection alerts, hand-calculated stats fixture (ao/mo/trim/SD/DNF), PB detection, histogram, formatting, JSON/CSV/csTimer import-export.
+- `case-scramble.test.ts` — training scrambles are face-turn only and reproduce their case.
+
+End-to-end (`pnpm build && pnpm test:e2e`, Playwright; set `CHROME_PATH` to use an installed Chrome, otherwise `pnpm exec playwright install chromium` once):
+keyboard solves + persistence, 12 quick solves with no missed/double starts, short-hold rejection, penalty shortcuts + delete/undo, sessions, split mode, PLL training mode, csTimer import, 3D lab render.

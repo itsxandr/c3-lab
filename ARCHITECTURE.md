@@ -7,11 +7,14 @@ src/
   components/          UI: nav, cards, timer view, Twisty (cubing.js <twisty-player> wrapper)
   engines/             Framework-free logic, fully unit-tested
     cube-engine/       cubing.js KPuzzle wrapper: apply algs, normalise orientation, solved/F2L/cross checks, LL profile & cycles
-    scramble-engine/   ScrambleProvider interface; cubing.js provider (queue + API); TNoodle seam; case-setup scrambles
-    timer-engine/      Timer state machine, WCA inspection penalties, Ao-N / PB statistics, formatting
+    scramble-engine/   ScrambleProvider; random-state queue via /api/scramble; training modes; case-scramble.ts (server: solve case state → face-turn scramble); TNoodle seam
+    timer-engine/      machine.ts (state machine, inspection, splits), stats.ts (ao/mo/SD/PB/histogram), format.ts, import-export.ts (JSON/CSV/csTimer)
     retention-engine/  FSRS (ts-fsrs) wrapper, grading from timed reviews
   data/algorithms/     Canonical algorithm data (zod schema), 2-look OLL/PLL, full PLL
-  lib/database/        Dexie (IndexedDB) offline-first store
+  lib/database/        Dexie (IndexedDB) offline-first store + session/import/export helpers
+  hooks/use-timer.ts   Wires timer engine to keyboard/touch, scrambles, alerts, shortcuts and Dexie
+  stores/              zustand: persisted settings (incl. key bindings), UI state (focus mode, toasts)
+e2e/                   Playwright end-to-end tests
 tests/                 Vitest suites
 docs/specs/            Feature specs
 ```

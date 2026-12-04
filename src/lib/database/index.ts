@@ -1,14 +1,20 @@
 /**
  * Offline-first local database (IndexedDB via Dexie). Supabase sync comes later;
- * every table has `updatedAt` so a sync layer can diff.
+ * every row has `updatedAt` so a sync layer can diff.
  */
 import Dexie, { type EntityTable } from "dexie";
 import type { Card } from "ts-fsrs";
-import type { Penalty } from "@/engines/timer-engine";
+import type { Penalty, PortableSession } from "@/engines/timer-engine";
 import type { ScrambleSource } from "@/engines/scramble-engine";
 import type { Skill } from "@/engines/retention-engine";
 
-export interface SessionRow { id: string; name: string; event: "333"; createdAt: number; updatedAt: number }
+export interface SessionRow {
+  id: string;
+  name: string;
+  event: "333";
+  createdAt: number;
+  updatedAt: number;
+}
 
 export interface SolveRow {
   id: string;
@@ -18,9 +24,11 @@ export interface SolveRow {
   scramble: string;
   scrambleSource: ScrambleSource;
   scrambleVersion?: string;
-  /** Optional manual splits (cross, f2l, oll, pll) in ms. */
+  /** training case id for case-setup scrambles */
+  caseId?: string;
+  /** optional manual splits in ms */
   splits?: { cross?: number; f2l?: number; oll?: number; pll?: number };
-  inputDevice: "keyboard" | "smart-timer" | "smart-cube";
+  inputDevice: "keyboard" | "touch" | "smart-timer" | "smart-cube";
   comment?: string;
   createdAt: number;
   updatedAt: number;
@@ -63,6 +71,9 @@ export class CubeLabDB extends Dexie {
       reviewCards: "id, caseId, skill, card.due",
       reviewLogs: "id, caseId, skill, createdAt",
     });
+    this.version(2).stores({
+      solves: "id, sessionId, createdAt, [sessionId+createdAt], caseId",
+    });
   }
 }
 
@@ -77,15 +88,84 @@ export const newId = () => crypto.randomUUID();
 export async function ensureDefaultSession(d = db()): Promise<SessionRow> {
   const first = await d.sessions.orderBy("createdAt").first();
   if (first) return first;
+  return createSession("Main 3x3", d);
+}
+
+export async function createSession(name: string, d = db()): Promise<SessionRow> {
   const now = Date.now();
-  const s: SessionRow = { id: newId(), name: "Main 3x3", event: "333", createdAt: now, updatedAt: now };
+  const s: SessionRow = { id: newId(), name: name.trim() || "Session", event: "333", createdAt: now, updatedAt: now };
   await d.sessions.add(s);
   return s;
 }
 
-/** CSV export of solves (import arrives in Milestone 2). */
-export function solvesToCSV(rows: SolveRow[]): string {
-  const head = "date,time_ms,penalty,scramble,source";
-  const esc = (v: string) => `"${v.replaceAll('"', '""')}"`;
-  return [head, ...rows.map((r) => [new Date(r.createdAt).toISOString(), r.timeMs, r.penalty, esc(r.scramble), r.scrambleSource].join(","))].join("\n");
+export async function renameSession(id: string, name: string, d = db()) {
+  await d.sessions.update(id, { name: name.trim() || "Session", updatedAt: Date.now() });
+}
+
+/** Deletes a session and all its solves. Refuses to delete the last session. */
+export async function deleteSession(id: string, d = db()) {
+  if ((await d.sessions.count()) <= 1) throw new Error("Can't delete your only session.");
+  await d.transaction("rw", d.sessions, d.solves, async () => {
+    await d.solves.where("sessionId").equals(id).delete();
+    await d.sessions.delete(id);
+  });
+}
+
+export async function moveSolves(ids: string[], toSessionId: string, d = db()) {
+  const now = Date.now();
+  await d.solves.bulkUpdate(ids.map((key) => ({ key, changes: { sessionId: toSessionId, updatedAt: now } })));
+}
+
+export async function sessionSolves(sessionId: string, d = db()): Promise<SolveRow[]> {
+  return d.solves.where("[sessionId+createdAt]").between([sessionId, Dexie.minKey], [sessionId, Dexie.maxKey]).toArray();
+}
+
+export async function exportSessions(sessionIds?: string[], d = db()): Promise<PortableSession[]> {
+  const sessions = (await d.sessions.orderBy("createdAt").toArray()).filter((s) => !sessionIds || sessionIds.includes(s.id));
+  return Promise.all(
+    sessions.map(async (s) => ({
+      name: s.name,
+      createdAt: s.createdAt,
+      solves: (await sessionSolves(s.id, d)).map(({ timeMs, penalty, scramble, comment, createdAt, splits, scrambleSource, caseId }) => ({
+        timeMs,
+        penalty,
+        scramble,
+        comment,
+        createdAt,
+        splits,
+        scrambleSource,
+        caseId,
+      })),
+    })),
+  );
+}
+
+/** Imports sessions as new sessions (never overwrites). Returns number of solves imported. */
+export async function importSessions(sessions: PortableSession[], d = db()): Promise<number> {
+  let count = 0;
+  await d.transaction("rw", d.sessions, d.solves, async () => {
+    for (const ps of sessions) {
+      const now = Date.now();
+      const sid = newId();
+      await d.sessions.add({ id: sid, name: ps.name, event: "333", createdAt: ps.createdAt || now, updatedAt: now });
+      await d.solves.bulkAdd(
+        ps.solves.map((s) => ({
+          id: newId(),
+          sessionId: sid,
+          timeMs: s.timeMs,
+          penalty: s.penalty,
+          scramble: s.scramble,
+          scrambleSource: s.scrambleSource ?? "imported",
+          caseId: s.caseId,
+          splits: s.splits,
+          comment: s.comment,
+          inputDevice: "keyboard" as const,
+          createdAt: s.createdAt || now,
+          updatedAt: now,
+        })),
+      );
+      count += ps.solves.length;
+    }
+  });
+  return count;
 }

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { averageOf, bestAverage, bestSingle, elapsedMs, formatMs, initialTimerState, inspectionPenalty, reduceTimer, tickTimer } from "@/engines/timer-engine";
 
-const S = { inspection: true, holdToStartMs: 300 };
+const S = { inspection: true, holdToStartMs: 300, splitMode: false };
 
 describe("timer state machine", () => {
   it("inspection -> hold -> ready -> run -> stop", () => {

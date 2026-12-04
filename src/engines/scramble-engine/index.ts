@@ -1,16 +1,21 @@
 /**
- * Scramble engine. Competition-style scrambles are random-state.
- * Providers are swappable so TNoodle can be added later without touching the timer.
+ * Scramble engine. Competition-style scrambles are random-state; training scrambles set up a
+ * specific case and are labelled "case-setup". Providers are swappable (TNoodle later).
  */
-export type ScrambleSource = "cubing.js" | "tnoodle" | "case-setup";
+import { ALL_CASES, PLL, TWO_LOOK_OLL, TWO_LOOK_PLL, type AlgorithmCase } from "@/data/algorithms";
+import { invertAlg } from "@/engines/cube-engine";
+
+export type ScrambleSource = "cubing.js" | "tnoodle" | "case-setup" | "imported";
 
 export interface Scramble {
   scramble: string;
   event: "333";
   source: ScrambleSource;
   version?: string;
-  /** true for competition-style random-state; false for training setups (labelled separately). */
+  /** true for competition-style random-state; false for training setups. */
   randomState: boolean;
+  /** for training scrambles: the case being trained (hidden until after the solve) */
+  caseId?: string;
   generatedAt: number;
 }
 
@@ -19,6 +24,23 @@ export interface ScrambleProvider {
   generate(event: "333"): Promise<Scramble>;
 }
 
+export const CUBING_VERSION = "0.66";
+
+// ---------- training modes ----------
+export type TrainingMode = "333" | "pll" | "2lk-oll" | "2lk-pll";
+export const TRAINING_MODES: { id: TrainingMode; label: string; cases: AlgorithmCase[] }[] = [
+  { id: "333", label: "3x3 (random-state)", cases: [] },
+  { id: "pll", label: "PLL training (21)", cases: PLL },
+  { id: "2lk-oll", label: "2-Look OLL training (10)", cases: TWO_LOOK_OLL },
+  { id: "2lk-pll", label: "2-Look PLL training (6)", cases: TWO_LOOK_PLL },
+];
+
+export function caseName(caseId: string | undefined): string | undefined {
+  const c = ALL_CASES.find((x) => x.id === caseId);
+  return c ? `${c.stage.toUpperCase()} · ${c.name}` : undefined;
+}
+
+// ---------- browser queue (random-state) ----------
 const QUEUE_KEY = "c3lab.scrambleQueue";
 const QUEUE_TARGET = 25;
 
@@ -64,7 +86,26 @@ export const cubingJsProvider: ScrambleProvider = {
   },
 };
 
-/** Placeholder seam for a future TNoodle service (Milestone 7). Not wired up yet on purpose. */
+/** Training scramble for a random case of the mode. Falls back to the raw setup when offline. */
+export async function trainingScramble(mode: Exclude<TrainingMode, "333">): Promise<Scramble> {
+  const cases = TRAINING_MODES.find((m) => m.id === mode)!.cases;
+  const c = cases[Math.floor(Math.random() * cases.length)];
+  let scramble: string;
+  try {
+    const res = await fetch(`/api/scramble?case=${c.id}`);
+    if (!res.ok) throw new Error(String(res.status));
+    scramble = (await res.json()).scrambles[0].scramble;
+  } catch {
+    scramble = c.setup ?? invertAlg(c.algs[0]);
+  }
+  return { scramble, event: "333", source: "case-setup", randomState: false, caseId: c.id, generatedAt: Date.now() };
+}
+
+export async function nextScramble(mode: TrainingMode): Promise<Scramble> {
+  return mode === "333" ? cubingJsProvider.generate("333") : trainingScramble(mode);
+}
+
+/** Placeholder seam for a future TNoodle service (Milestone 7). Not wired up on purpose. */
 export function tnoodleProvider(baseUrl: string): ScrambleProvider {
   return {
     id: "tnoodle",
@@ -73,10 +114,3 @@ export function tnoodleProvider(baseUrl: string): ScrambleProvider {
     },
   };
 }
-
-/** Training setups (e.g. a PLL case) are NOT competition scrambles and are labelled as such. */
-export function caseSetupScramble(setup: string): Scramble {
-  return { scramble: setup, event: "333", source: "case-setup", randomState: false, generatedAt: Date.now() };
-}
-
-export const CUBING_VERSION = "0.66";

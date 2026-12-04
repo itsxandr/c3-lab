@@ -2,8 +2,9 @@
 import Link from "next/link";
 import { useLiveQuery } from "dexie-react-hooks";
 import { Card, Stat } from "@/components/ui/card";
-import { averageOf, bestSingle, formatMs } from "@/engines/timer-engine";
-import { db } from "@/lib/database";
+import { averageOf, bestSingle, formatMs, formatSolve } from "@/engines/timer-engine";
+import { db, sessionSolves } from "@/lib/database";
+import { useSettings } from "@/stores/settings";
 
 const GOAL_MS = 20000;
 const PLAN = [
@@ -15,7 +16,12 @@ const PLAN = [
 ];
 
 export default function Dashboard() {
-  const solves = useLiveQuery(() => db().solves.orderBy("createdAt").toArray(), []) ?? [];
+  const sessionId = useSettings((s) => s.currentSessionId);
+  const solves =
+    useLiveQuery(async () => {
+      const sid = sessionId && (await db().sessions.get(sessionId)) ? sessionId : (await db().sessions.orderBy("createdAt").first())?.id;
+      return sid ? sessionSolves(sid) : [];
+    }, [sessionId]) ?? [];
   const pb = bestSingle(solves);
   const ao12 = averageOf(solves, 12);
   const ref = ao12 && Number.isFinite(ao12) ? ao12 : pb;
@@ -62,7 +68,7 @@ export default function Dashboard() {
             {solves.slice(-8).reverse().map((s) => (
               <li key={s.id} className="tabular flex justify-between text-sm">
                 <span className="text-muted">{new Date(s.createdAt).toLocaleTimeString()}</span>
-                <span>{formatMs(s.penalty === "DNF" ? Infinity : s.timeMs + (s.penalty === "+2" ? 2000 : 0))}</span>
+                <span>{formatSolve(s)}</span>
               </li>
             ))}
           </ul>

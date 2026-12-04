@@ -13,10 +13,13 @@ export interface TwistyProps {
   stickering?: string;
   tempoScale?: number;
   className?: string;
+  /** "3D" (default) or "2D" net, e.g. for scramble previews */
+  visualization?: "3D" | "2D" | "experimental-2D-LL";
+  controls?: boolean;
   onPlayer?: (p: TwistyPlayer) => void;
 }
 
-export function Twisty({ alg, setup = "", stickering = "full", tempoScale = 1, className, onPlayer }: TwistyProps) {
+export function Twisty({ alg, setup = "", stickering = "full", tempoScale = 1, className, visualization = "3D", controls = true, onPlayer }: TwistyProps) {
   const host = useRef<HTMLDivElement>(null);
   const playerRef = useRef<TwistyPlayer | null>(null);
   const [ready, setReady] = useState(false);
@@ -26,7 +29,13 @@ export function Twisty({ alg, setup = "", stickering = "full", tempoScale = 1, c
     (async () => {
       const { TwistyPlayer } = await import("cubing/twisty");
       if (cancelled || !host.current) return;
-      const p = new TwistyPlayer({ puzzle: "3x3x3", background: "none", controlPanel: "bottom-row", hintFacelets: "floating" });
+      const p = new TwistyPlayer({
+        puzzle: "3x3x3",
+        background: "none",
+        controlPanel: controls ? "bottom-row" : "none",
+        hintFacelets: visualization === "3D" ? "floating" : "none",
+        visualization,
+      });
       p.style.width = "100%";
       p.style.height = "100%";
       host.current.replaceChildren(p);

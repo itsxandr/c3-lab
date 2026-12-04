@@ -6,7 +6,9 @@ Personal CFOP speedcubing trainer (timer + algorithm memorization + accurate 3D 
 Intermediate, 40–60 s average, beginner at CFOP, MoYu 3x3 (no smart cube), desktop-first. Input is keyboard spacebar for now; Bluetooth smart timer / smart cube support is a later, optional add-on behind the timer input abstraction.
 
 ## Commands
-- `pnpm dev` · `pnpm build` · `pnpm test` (Vitest) · `pnpm typecheck` · `pnpm lint`
+- `pnpm dev` · `pnpm build` · `pnpm test` (Vitest) · `pnpm test:e2e` (Playwright, after build; `CHROME_PATH=/usr/bin/google-chrome` in cloud sessions) · `pnpm typecheck` · `pnpm lint`
+- Deployed on Vercel (https://c3-lab.vercel.app), auto-deploys from `main`.
+- Commits: author itsxandr, no Claude trailers / watermarks anywhere.
 
 ## Non-negotiables
 - cubing.js is the single source of truth for cube state (`src/engines/cube-engine`). Never approximate cube logic visually.
