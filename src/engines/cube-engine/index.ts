@@ -1,0 +1,189 @@
+/**
+ * Cube engine: the single source of truth for 3x3 cube state.
+ * All logic goes through cubing.js (KPuzzle / KPattern). Never approximate visually.
+ */
+import { Alg } from "cubing/alg";
+import type { KPattern, KPuzzle } from "cubing/kpuzzle";
+import { cube3x3x3 } from "cubing/puzzles";
+
+let kpuzzlePromise: Promise<KPuzzle> | null = null;
+export function getKPuzzle(): Promise<KPuzzle> {
+  kpuzzlePromise ??= cube3x3x3.kpuzzle();
+  return kpuzzlePromise;
+}
+
+export function parseAlg(notation: string): Alg {
+  return new Alg(notation);
+}
+
+export function invertAlg(notation: string): string {
+  return new Alg(notation).invert().toString();
+}
+
+/** All 24 whole-cube orientations, used to normalise algs containing rotations / slice moves. */
+export const ROTATIONS: string[] = (() => {
+  const a = ["", "y", "y2", "y'"];
+  const b = ["", "x", "x2", "x'", "z", "z'"];
+  return b.flatMap((p) => a.map((q) => `${p} ${q}`.trim()));
+})();
+
+export async function patternFrom(notation: string, start?: KPattern): Promise<KPattern> {
+  const kp = await getKPuzzle();
+  return (start ?? kp.defaultPattern()).applyAlg(new Alg(notation));
+}
+
+function centersHome(p: KPattern): boolean {
+  return p.patternData.CENTERS.pieces.every((v, i) => v === i);
+}
+
+/** Re-orient the whole cube so centres are home (needed after M/E/S, wide moves, rotations). */
+export function normalizeOrientation(p: KPattern): KPattern {
+  for (const r of ROTATIONS) {
+    const q = r ? p.applyAlg(new Alg(r)) : p;
+    if (centersHome(q)) return q;
+  }
+  throw new Error("Could not normalise cube orientation");
+}
+
+export function isSolved(p: KPattern): boolean {
+  return p.experimentalIsSolved({ ignorePuzzleOrientation: true, ignoreCenterOrientation: true });
+}
+
+const AUFS = ["", "U", "U2", "U'"];
+
+/** Solved, allowing a final U-face adjustment. */
+export function isSolvedModAUF(p: KPattern): boolean {
+  const n = normalizeOrientation(p);
+  return AUFS.some((a) => isSolved(a ? n.applyAlg(new Alg(a)) : n));
+}
+
+// --- Piece-layer bookkeeping, derived from cubing.js itself (not hard-coded) ---
+export interface LayerInfo {
+  uEdges: number[];
+  uCorners: number[];
+  f2lEdges: number[];
+  f2lCorners: number[];
+}
+let layerInfo: LayerInfo | null = null;
+export async function getLayerInfo(): Promise<LayerInfo> {
+  if (layerInfo) return layerInfo;
+  const kp = await getKPuzzle();
+  const u = kp.defaultPattern().applyAlg(new Alg("U"));
+  const moved = (orbit: "EDGES" | "CORNERS") =>
+    u.patternData[orbit].pieces.map((v, i) => (v !== i ? i : -1)).filter((i) => i >= 0);
+  const uEdges = moved("EDGES");
+  const uCorners = moved("CORNERS");
+  layerInfo = {
+    uEdges,
+    uCorners,
+    f2lEdges: [...Array(12).keys()].filter((i) => !uEdges.includes(i)),
+    f2lCorners: [...Array(8).keys()].filter((i) => !uCorners.includes(i)),
+  };
+  return layerInfo;
+}
+
+function piecesHome(p: KPattern, orbit: "EDGES" | "CORNERS", idx: number[]): boolean {
+  const o = p.patternData[orbit];
+  return idx.every((i) => o.pieces[i] === i && o.orientation[i] === 0);
+}
+
+/** First two layers (cross + 4 pairs) solved, after normalising orientation. */
+export async function isF2LSolved(p: KPattern): Promise<boolean> {
+  const L = await getLayerInfo();
+  const n = normalizeOrientation(p);
+  return piecesHome(n, "EDGES", L.f2lEdges) && piecesHome(n, "CORNERS", L.f2lCorners);
+}
+
+/** Cross (D-layer edges) solved, after normalising orientation. */
+export async function isCrossSolved(p: KPattern): Promise<boolean> {
+  const kp = await getKPuzzle();
+  const d = kp.defaultPattern().applyAlg(new Alg("D"));
+  const dEdges = d.patternData.EDGES.pieces.map((v, i) => (v !== i ? i : -1)).filter((i) => i >= 0);
+  return piecesHome(normalizeOrientation(p), "EDGES", dEdges);
+}
+
+export interface LastLayerProfile {
+  misorientedEdges: number;
+  misorientedCorners: number;
+  /** Last-layer pieces not in their home slot (orientation ignored). */
+  displacedEdges: number;
+  displacedCorners: number;
+}
+
+export async function lastLayerProfile(p: KPattern): Promise<LastLayerProfile> {
+  const L = await getLayerInfo();
+  const n = normalizeOrientation(p);
+  const E = n.patternData.EDGES;
+  const C = n.patternData.CORNERS;
+  return {
+    misorientedEdges: L.uEdges.filter((i) => E.orientation[i] !== 0).length,
+    misorientedCorners: L.uCorners.filter((i) => C.orientation[i] !== 0).length,
+    displacedEdges: L.uEdges.filter((i) => E.pieces[i] !== i).length,
+    displacedCorners: L.uCorners.filter((i) => C.pieces[i] !== i).length,
+  };
+}
+
+/**
+ * The full validation pipeline from the plan:
+ * known state -> setup -> case -> algorithm -> computed result -> verify.
+ */
+export async function runCase(setup: string, alg: string) {
+  const caseState = await patternFrom(setup);
+  const result = caseState.applyAlg(new Alg(alg));
+  return { caseState, result };
+}
+
+/** Cycle lengths (>1) of last-layer pieces, e.g. corners [3] for an A-perm. Mod AUF: caller picks AUF. */
+export async function lastLayerCycles(p: KPattern): Promise<{ edges: number[]; corners: number[] }> {
+  const L = await getLayerInfo();
+  const n = normalizeOrientation(p);
+  const cycles = (perm: number[], idx: number[]) => {
+    const seen = new Set<number>();
+    const out: number[] = [];
+    for (const s of idx) {
+      if (seen.has(s)) continue;
+      let len = 0;
+      let c = s;
+      while (!seen.has(c)) {
+        seen.add(c);
+        c = perm[c];
+        len++;
+      }
+      if (len > 1) out.push(len);
+    }
+    return out.sort();
+  };
+  return {
+    edges: cycles(n.patternData.EDGES.pieces, L.uEdges),
+    corners: cycles(n.patternData.CORNERS.pieces, L.uCorners),
+  };
+}
+
+/** Signature of a last-layer case that is invariant under pre-/post-AUF, for distinctness checks. */
+export async function caseSignatureModAUF(p: KPattern): Promise<string> {
+  const n = normalizeOrientation(p);
+  const sigs: string[] = [];
+  for (const pre of AUFS) for (const post of AUFS) sigs.push(signatureOf(conjugate(n, pre, post)));
+  return sigs.sort()[0];
+}
+
+function invertSafe(a: string) {
+  return a ? new Alg(a).invert().toString() : "";
+}
+
+/** View the case from a different U-angle (pre) and with an extra AUF (post). */
+function conjugate(n: KPattern, pre: string, post: string): KPattern {
+  // pattern state as seen after rotating the viewpoint by y-moves equivalent: U' . X . U on the LL
+  const kpuzzle = n.kpuzzle;
+  let q = kpuzzle.defaultPattern();
+  if (pre) q = q.applyAlg(new Alg(invertSafe(pre)));
+  q = q.applyTransformation(n.experimentalToTransformation()!);
+  if (pre) q = q.applyAlg(new Alg(pre));
+  if (post) q = q.applyAlg(new Alg(post));
+  return q;
+}
+
+function signatureOf(p: KPattern): string {
+  const d = p.patternData;
+  return JSON.stringify([d.EDGES.pieces, d.EDGES.orientation, d.CORNERS.pieces, d.CORNERS.orientation]);
+}

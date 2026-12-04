@@ -1,69 +1,73 @@
-import Image from "next/image";
+"use client";
+import Link from "next/link";
+import { useLiveQuery } from "dexie-react-hooks";
+import { Card, Stat } from "@/components/ui/card";
+import { averageOf, bestSingle, formatMs } from "@/engines/timer-engine";
+import { db } from "@/lib/database";
 
-export default function Home() {
+const GOAL_MS = 20000;
+const PLAN = [
+  { what: "Cross practice", min: 5, why: "Plan all four cross edges in inspection before turning." },
+  { what: "F2L fundamentals", min: 10, why: "Pair and insert corner-edge pairs; no rotations." },
+  { what: "2-Look OLL", min: 5, why: "Learn and recognise your next OLL case." },
+  { what: "2-Look PLL", min: 5, why: "Recognition and recall drills." },
+  { what: "Timed solves", min: 10, why: "Apply it in full solves." },
+];
+
+export default function Dashboard() {
+  const solves = useLiveQuery(() => db().solves.orderBy("createdAt").toArray(), []) ?? [];
+  const pb = bestSingle(solves);
+  const ao12 = averageOf(solves, 12);
+  const ref = ao12 && Number.isFinite(ao12) ? ao12 : pb;
+  const progress = ref ? Math.max(0, Math.min(100, Math.round((60000 - ref) / (60000 - GOAL_MS) * 100))) : 0;
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+    <div className="mx-auto max-w-6xl flex flex-col gap-6">
+      <header className="flex items-end justify-between">
+        <div>
+          <div className="text-sm text-muted">Rank 1 · CFOP Foundations</div>
+          <h1 className="text-3xl font-semibold tracking-tight">Road to sub-20</h1>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
+        <Link href="/timer" className="rounded-xl bg-lime px-5 py-2.5 font-medium text-black hover:bg-lime-dim">Start solving</Link>
+      </header>
+
+      <div className="grid grid-cols-4 gap-4">
+        <Card><Stat label="Single PB" value={formatMs(pb)} /></Card>
+        <Card><Stat label="Ao5" value={formatMs(averageOf(solves, 5))} /></Card>
+        <Card><Stat label="Ao12" value={formatMs(ao12)} /></Card>
+        <Card>
+          <Stat label="Sub-20 progress" value={`${progress}%`} hint="From 60 s to 20 s, by Ao12 (or PB)" />
+          <div className="mt-3 h-1.5 rounded-full bg-card-2"><div className="h-full rounded-full bg-lime" style={{ width: `${progress}%` }} /></div>
+        </Card>
+      </div>
+
+      <div className="grid grid-cols-3 gap-4">
+        <Card title="Today's training · 35 min" className="col-span-2">
+          <ul className="divide-y divide-line">
+            {PLAN.map((p) => (
+              <li key={p.what} className="flex items-center justify-between py-3">
+                <div>
+                  <div className="font-medium">{p.what}</div>
+                  <div className="text-sm text-muted">{p.why}</div>
+                </div>
+                <span className="tabular text-silver">{p.min} min</span>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-3 text-xs text-muted">Static starter plan. The adaptive plan generator is specified in docs/specs/todays-training-plan.md.</p>
+        </Card>
+        <Card title="Recent solves">
+          {solves.length === 0 && <p className="text-sm text-muted">No solves yet.</p>}
+          <ul className="space-y-1">
+            {solves.slice(-8).reverse().map((s) => (
+              <li key={s.id} className="tabular flex justify-between text-sm">
+                <span className="text-muted">{new Date(s.createdAt).toLocaleTimeString()}</span>
+                <span>{formatMs(s.penalty === "DNF" ? Infinity : s.timeMs + (s.penalty === "+2" ? 2000 : 0))}</span>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      </div>
     </div>
   );
 }

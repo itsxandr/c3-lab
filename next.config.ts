@@ -1,9 +1,10 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
   cacheComponents: true,
   partialPrefetching: true,
+  // Load cubing.js natively in Node so its worker-based random-state scramble search works server-side.
+  serverExternalPackages: ["cubing"],
   turbopack: {
     rules: {
       "*.css": {
