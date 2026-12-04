@@ -187,3 +187,25 @@ function signatureOf(p: KPattern): string {
   const d = p.patternData;
   return JSON.stringify([d.EDGES.pieces, d.EDGES.orientation, d.CORNERS.pieces, d.CORNERS.orientation]);
 }
+
+/** Flat list of animated leaves (moves) in an alg, in play order: what the 3D player steps through. */
+export function algLeaves(notation: string): string[] {
+  return [...parseAlg(notation).experimentalExpand()].map((l) => l.toString());
+}
+
+/** Pattern after the setup plus the first `k` leaves of `alg`. Used to keep notation highlighting
+ *  and the 3D state in sync, and to test that stepping lands on the same state as the full alg. */
+export async function patternAtStep(setup: string, alg: string, k: number): Promise<KPattern> {
+  const leaves = algLeaves(alg).slice(0, Math.max(0, k));
+  return (await patternFrom(setup)).applyAlg(leaves.join(" "));
+}
+
+/** Validate free-form notation for the 3D Lab: returns null when OK, otherwise a message. */
+export function notationError(notation: string): string | null {
+  try {
+    parseAlg(notation);
+    return null;
+  } catch (e) {
+    return e instanceof Error ? e.message : "Invalid notation";
+  }
+}
