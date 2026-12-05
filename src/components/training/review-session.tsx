@@ -11,6 +11,8 @@ import { formatMs } from "@/engines/timer-engine";
 import { recordReview } from "@/lib/database";
 import { caseSetupScramble } from "@/engines/scramble-engine";
 import { CaseView } from "./case-view";
+import { CaseThumb } from "./case-thumb";
+import { hintLadder, studyNotes } from "@/engines/training-engine/help";
 
 const GRADES: Grade[] = [Rating.Again, Rating.Hard, Rating.Good, Rating.Easy];
 
@@ -109,11 +111,15 @@ export function ReviewSession({ items, onDone }: { items: QueueItem[]; onDone: (
           <div className="flex flex-col gap-3 rounded-2xl border border-lime-dim bg-card p-4" data-testid="study">
             <div className="text-xs uppercase tracking-widest text-lime">New · study first</div>
             <div className="font-medium">{label(c)}</div>
-            {c.recognition && <p className="text-sm text-muted">{c.recognition}</p>}
+            <p className="text-sm text-muted" data-testid="study-look">Look at: {studyNotes(c).look}</p>
+            <p className="text-sm text-muted" data-testid="study-technique">{studyNotes(c).technique}</p>
             <div className="flex flex-col gap-1">
               {c.algs.map((a, k) => <div key={a} className={`font-mono text-sm ${k === 0 ? "text-silver" : "text-muted"}`}>{a}</div>)}
             </div>
-            <p className="text-xs text-muted">Watch it on the cube, try it with your hands, then continue. The first moves on the left are the standard angle.</p>
+            <div className="flex items-center gap-3">
+              <CaseThumb c={c} className="w-24 shrink-0" />
+              <p className="text-xs text-muted">{c.stage === "f2l" ? "Flat view of the cube: the pair to solve is in the front-right slot." : "Top view: what you see looking down at the last layer."} Watch the cube on the left, try it with your hands, then continue.</p>
+            </div>
             <Button variant="primary" onClick={() => setStudied(i)} data-testid="study-done">I&apos;ve studied it, test me</Button>
           </div>
         )}
@@ -166,10 +172,12 @@ function Recognition({ c, onAnswer }: { c: AlgorithmCase; onAnswer: (r: Result) 
   }, [opts, answer]);
   return (
     <div className="flex flex-col gap-2">
-      <p className="text-sm text-muted">Which case is this? (keys 1–4)</p>
+      <p className="text-sm text-muted">Which algorithm solves this case? Names are shown small; pick by the moves you know. (keys 1–4)</p>
       {opts.map((o, k) => (
         <Button key={o.id} onClick={() => answer(o)} className="text-left">
-          <span className="mr-2 text-muted">{k + 1}</span>{o.name}{o.group && <span className="ml-2 text-xs text-muted">{o.group}</span>}
+          <span className="mr-2 text-muted">{k + 1}</span>
+          <span className="font-mono text-xs text-silver" data-testid="rec-alg">{o.algs[0]}</span>
+          <span className="ml-2 text-xs text-muted">{o.name}{o.group && ` · ${o.group}`}</span>
         </Button>
       ))}
     </div>
@@ -177,8 +185,8 @@ function Recognition({ c, onAnswer }: { c: AlgorithmCase; onAnswer: (r: Result) 
 }
 
 function Recall({ c, setup, onAnswer, hints, full, onHint, onShow }: { c: AlgorithmCase; setup: string; onAnswer: (r: Result) => void; hints: number; full: boolean; onHint: () => void; onShow: () => void }) {
-  const moves = c.algs[0].split(/\s+/);
-  const shown = moves.slice(0, hints * 3).join(" ");
+  const ladder = hintLadder(c);
+  const shown = ladder[Math.min(hints, ladder.length) - 1] ?? "";
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const start = useStartTime();
@@ -202,13 +210,13 @@ function Recall({ c, setup, onAnswer, hints, full, onHint, onShow }: { c: Algori
       <input autoFocus value={text} onChange={(e) => setText(e.target.value)} placeholder="R U R' U' …" className="rounded-lg border border-line bg-card-2 px-3 py-2 font-mono" />
       <div className="flex gap-2">
         <Button variant="primary" type="submit" disabled={busy}>Check</Button>
-        <Button type="button" onClick={onHint} disabled={full || hints * 3 >= moves.length} data-testid="hint">Hint (next 3 moves)</Button>
+        <Button type="button" onClick={onHint} disabled={full || hints >= ladder.length} data-testid="hint">{hints === 0 ? "Hint" : "More hint"}</Button>
         <Button type="button" onClick={onShow} disabled={full} data-testid="show-alg">Show algorithm</Button>
       </div>
       {(hints > 0 || full) && (
         <div className="rounded-lg border border-line bg-card-2 p-3 font-mono text-sm text-silver" data-testid="hint-text">
-          {full ? c.algs.join("   ·   ") : `${shown} …`}
-          <div className="mt-1 font-sans text-xs text-muted">{full ? "Shown in full: this review counts as a lapse. You can still type it to practise." : "Hints are from the standard angle. Using hints caps the grade at Hard."}</div>
+          {full ? c.algs.join("   ·   ") : shown}
+          <div className="mt-1 font-sans text-xs text-muted">{full ? "Shown in full: this review counts as a lapse. You can still type it to practise." : "First a note on how to recognise it, then the opening moves (standard angle). Using hints caps the grade at Hard."}</div>
         </div>
       )}
       <button type="button" className="self-start text-xs text-muted underline" onClick={() => onAnswer({ correct: false, ms: performance.now() - start.current, detail: "Skipped." })}>I don&apos;t know (skip)</button>
@@ -271,6 +279,7 @@ function Execution({ c, onAnswer, onSetup, full, onShow }: { c: AlgorithmCase; o
           {full && (
             <div className="rounded-lg border border-line bg-card-2 p-3 font-mono text-sm text-silver" data-testid="hint-text">
               {c.algs.map((a) => <div key={a}>{a}</div>)}
+              <div className="mt-1 font-sans text-xs text-muted">{studyNotes(c).technique}</div>
               <div className="mt-1 font-sans text-xs text-muted">Shown in full: this review counts as a lapse. Watch it on the cube, then do it with the timer to practise.</div>
             </div>
           )}

@@ -14,3 +14,5 @@ Later: Bluetooth smart timer & smart cube, TNoodle, competition mode.
 **View guide + bottom colour** — ✅ 3D Lab shows where to look (F2L: front-right slot; OLL/PLL: top layer) and the top/front/right colours for the chosen bottom colour, with a Reset view button (camera default 35°/30°/6). Bottom colour (white/yellow) is a Settings option that turns every case, lesson and algorithm view; scramble previews are turned after the scramble, like at the table.
 
 **Review help** — ✅ New recall/execution cards start with a study step (algorithm, recognition note, animated demo). Any recall/execution review has Hint (next 3 moves, grade capped at Hard) and Show algorithm (animated demo; counts as a lapse so the card returns soon).
+
+**Help for every set** — ✅ Onboarding, Algorithms browser and review help cover 2-look OLL/PLL, full PLL, full OLL and F2L. Pictures: top-down last-layer view for LL sets, flat cube net for F2L. Per-stage technique notes (`training-engine/help.ts`), hint ladder (technique note, then moves; 2 per step for F2L, 3 otherwise), recognition by algorithm (names shown small).

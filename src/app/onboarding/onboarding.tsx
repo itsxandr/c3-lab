@@ -18,7 +18,7 @@ import {
 } from "@/engines/coach-engine/profile";
 import { db, saveOnboarding } from "@/lib/database";
 
-const SETS = ALL_SETS.filter((s) => ["2lk-oll", "2lk-pll", "pll", "oll"].includes(s.id));
+const SETS = ALL_SETS.filter((s) => ["2lk-oll", "2lk-pll", "pll", "oll", "f2l"].includes(s.id));
 const STEPS = ["Goal", "Your level", "Skills", "Algorithms", "Test", "Plan"];
 
 function nearestBucket(ms: number) {
@@ -183,8 +183,8 @@ export function Onboarding() {
         <section className="rounded-2xl border border-line bg-card p-6">
           <h2 className="mb-1 text-lg font-medium">Which algorithms do you already know?</h2>
           <p className="mb-4 text-sm text-muted">
-            No need to know the names. Each picture is the last layer seen from above, with your bottom colour on the bottom; tap the ones where you
-            would instinctively know what to do. Hover for the name and moves. You will be tested on a few next, so leave off any you only half know.
+            No need to know the names. Last-layer pictures are the top layer seen from above; F2L pictures are the whole cube laid flat, with the
+            pair to solve in the front-right slot. Everything uses your bottom colour. Tap the ones where you would instinctively know what to do, and hover for the moves. You will be tested on a few next, so leave off any you only half know.
           </p>
           <div className="mb-4 flex flex-wrap gap-2">
             {SETS.map((s) => {
@@ -202,17 +202,22 @@ export function Onboarding() {
                 <button onClick={() => toggleSet(s.id, true)} className="text-silver underline" data-testid={`all-${s.id}`}>I know all of these</button>
                 <button onClick={() => toggleSet(s.id, false)} className="text-muted underline">None</button>
               </div>
-              <div className="grid grid-cols-5 gap-3" data-testid="alg-grid">
-                {s.cases.map((c) => {
-                  const on = claimed.includes(c.id);
-                  return (
-                    <button key={c.id} onClick={() => toggle(c.id)} aria-pressed={on} aria-label={c.name} title={`${c.name}: ${c.algs[0]}`} data-testid="alg-pick" className={`rounded-xl border p-2 text-left ${on ? "border-lime bg-card-2" : "border-line"}`}>
-                      <CaseThumb c={c} />
-                      <div className={`mt-1 truncate text-xs ${on ? "text-lime" : "text-muted"}`}>{on ? "✓ " : ""}{c.name}</div>
-                    </button>
-                  );
-                })}
-              </div>
+              {[...new Set(s.cases.map((c) => c.group ?? ""))].map((g) => (
+                <div key={g} className="mb-4">
+                  {g && s.cases.some((c) => c.group !== g) && <div className="mb-2 text-xs uppercase tracking-widest text-muted">{g}</div>}
+                  <div className="grid grid-cols-5 gap-3" data-testid="alg-grid">
+                    {s.cases.filter((c) => (c.group ?? "") === g).map((c) => {
+                      const on = claimed.includes(c.id);
+                      return (
+                        <button key={c.id} onClick={() => toggle(c.id)} aria-pressed={on} aria-label={c.name} title={`${c.name}: ${c.algs[0]}`} data-testid="alg-pick" className={`rounded-xl border p-2 text-left ${on ? "border-lime bg-card-2" : "border-line"}`}>
+                          <CaseThumb c={c} />
+                          <div className={`mt-1 truncate text-xs ${on ? "text-lime" : "text-muted"}`}>{on ? "✓ " : ""}{c.name}</div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              ))}
             </div>
           ))}
         </section>

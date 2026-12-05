@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { ALL_SETS } from "@/data/algorithms";
 import { db } from "@/lib/database";
+import { CaseThumb } from "@/components/training/case-thumb";
 
 export function AlgorithmBrowser() {
   const [setId, setSetId] = useState(ALL_SETS[0].id);
@@ -37,7 +38,10 @@ export function AlgorithmBrowser() {
                     <span className="font-medium">{c.name}</span>
                     <span className="text-[10px] uppercase tracking-wider text-lime-dim">{u && u.status !== "unlearned" ? u.status : c.verification}</span>
                   </div>
-                  <div className="mt-2 font-mono text-xs text-silver">{alg}</div>
+                  <div className="mt-2 flex items-center gap-3">
+                    <CaseThumb c={c} className="w-16 shrink-0" />
+                    <div className="font-mono text-xs text-silver">{alg}</div>
+                  </div>
                   {u?.notes && <div className="mt-1 truncate text-xs text-muted">{u.notes}</div>}
                 </Link>
               );

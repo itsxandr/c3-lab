@@ -67,3 +67,29 @@ test("new cards start with a study step, and 'Show algorithm' counts as a lapse"
   await expect(page.getByText(/counts as a lapse/).first()).toBeVisible();
   await expect(page.getByRole("button", { name: /Again/ })).toBeVisible();
 });
+
+// Study step, technique notes, hints and recognition by algorithm work for every set, not just one.
+for (const [heading, testId] of [["2-Look OLL", "2lk-oll"], ["2-Look PLL", "2lk-pll"], ["Full PLL", "pll"], ["Full OLL", "oll"], ["F2L", "f2l"]] as const) {
+  test(`${heading}: study notes, hints and algorithm-based recognition`, async ({ page }) => {
+    await page.goto("/training");
+    const set = page.locator("section", { has: page.getByRole("heading", { name: heading, exact: true }) });
+    await set.getByRole("button", { name: "Learn all" }).click();
+    await expect(set.getByText(/\d+\/\d+ learning/)).toBeVisible();
+
+    // recognition: options are algorithms (names small), all from this set
+    await page.getByTestId("start-Recognition").click();
+    await expect(page.getByTestId("rec-alg")).toHaveCount(4);
+    await page.getByRole("button", { name: "End session" }).click();
+
+    // recall: study first with stage-specific notes, then the hint ladder starts with the technique note
+    await page.getByTestId("start-Recall").click();
+    await expect(page.getByTestId("study")).toBeVisible();
+    await expect(page.getByTestId("study-look")).toContainText(/Look at: \S+/);
+    const note = (await page.getByTestId("study-technique").textContent())!;
+    expect(note.length).toBeGreaterThan(20);
+    await page.getByTestId("study-done").click();
+    await page.getByTestId("hint").click();
+    await expect(page.getByTestId("hint-text")).toContainText(note.slice(0, 25));
+    expect(testId).toBeTruthy();
+  });
+}
