@@ -28,3 +28,19 @@ export function gradeFromReview(opts: { correct: boolean; ms: number; targetMs: 
   if (opts.ms < opts.targetMs * 0.6) return Rating.Easy;
   return Rating.Good;
 }
+
+/**
+ * A review-state card for something the user already knows (onboarding). Stability is in days and
+ * decides the mastery status (see deriveStatus); the card becomes due after that many days.
+ */
+export function seedCard(stabilityDays: number, now = new Date()): Card {
+  const first = scheduler.next(createEmptyCard(now), now, Rating.Good).card;
+  return {
+    ...first,
+    state: 2, // State.Review
+    stability: stabilityDays,
+    scheduled_days: Math.max(1, Math.round(stabilityDays)),
+    due: new Date(now.getTime() + stabilityDays * 86_400_000),
+    reps: Math.max(1, first.reps),
+  };
+}

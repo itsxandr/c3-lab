@@ -18,10 +18,10 @@ export function ProgressView() {
         <Card><Stat label="Level" value={String(level.level)} hint={`${level.into} / ${level.needed} XP to next · ${xp.total} total`} /><div className="mt-3 h-1.5 rounded-full bg-card-2"><div className="h-full rounded-full bg-lime" style={{ width: `${(level.into / level.needed) * 100}%` }} /></div></Card>
         <Card><Stat label="Streak" value={`${streak.current} d`} hint={`Best ${streak.best} days`} /></Card>
         <Card><Stat label="Single PB" value={formatMs(bestSingle(c.solves))} hint={`Ao12 ${formatMs(averageOf(c.solves, 12))}`} /></Card>
-        <Card><Stat label="Road to sub-20" value={`${road.percent}%`} hint={road.basis === "ao12" ? "By best Ao12" : road.basis === "single" ? "By best single (needs 12 solves for Ao12)" : "No solves yet"} /></Card>
+        <Card><Stat label={`Road to ${road.steps[road.steps.length - 1].label.toLowerCase()}`} value={`${road.percent}%`} hint={road.basis === "ao12" ? "By best Ao12" : road.basis === "single" ? "By best single (needs 12 solves for Ao12)" : road.basis === "profile" ? "From your onboarding estimate. Record solves to replace it." : "No solves yet"} /></Card>
       </div>
 
-      <Card title="Road to sub-20">
+      <Card title={`Road to ${road.steps[road.steps.length - 1].label.toLowerCase()}`}>
         <ol className="grid grid-cols-4 gap-3" data-testid="road">
           {road.steps.map((s) => (
             <li key={s.label} className={`rounded-xl border p-3 ${s.reached ? "border-lime-dim bg-card-2" : s.current ? "border-lime" : "border-line"}`}>

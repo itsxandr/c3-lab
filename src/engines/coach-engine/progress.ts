@@ -15,18 +15,32 @@ export const MILESTONES = [
 
 export interface RoadStep { label: string; ms: number; focus: string; reached: boolean; current: boolean }
 
-/** Milestones reached by best Ao12, falling back to the best single when there are fewer than 12 solves. */
-export function roadToSub20(solves: SolveLike[]): { steps: RoadStep[]; basis: "ao12" | "single" | "none"; best: number | null; percent: number } {
+const fmtGoal = (ms: number) => `Sub-${+(ms / 1000).toFixed(1)}`;
+
+/**
+ * Milestones on the way to the goal, reached by best Ao12 (best single with fewer than 12 solves).
+ * With no solves yet, the self-reported starting average (`baselineMs`) places the user.
+ * Percent runs from the starting point (baseline, default 60 s) to the goal.
+ */
+export function roadToSub20(
+  solves: SolveLike[],
+  opts: { goalMs?: number; baselineMs?: number | null } = {},
+): { steps: RoadStep[]; basis: "ao12" | "single" | "profile" | "none"; best: number | null; percent: number; goalMs: number } {
+  const goalMs = opts.goalMs ?? 20000;
   const valid = solves.filter((s) => Number.isFinite(effectiveMs(s)));
   const ao12 = solves.length >= 12 ? bestAverage(solves, 12) : null;
   const single = valid.length ? Math.min(...valid.map(effectiveMs)) : null;
-  const basis = ao12 !== null && Number.isFinite(ao12) ? "ao12" : single !== null ? "single" : "none";
-  const best = basis === "ao12" ? ao12 : single;
-  const steps = MILESTONES.map((m) => ({ label: m.label, ms: m.ms, focus: m.focus, reached: best !== null && best < m.ms, current: false }));
+  const basis = ao12 !== null && Number.isFinite(ao12) ? "ao12" : single !== null ? "single" : opts.baselineMs ? "profile" : "none";
+  const best = basis === "ao12" ? ao12 : basis === "single" ? single : basis === "profile" ? opts.baselineMs! : null;
+  const ladder: { label: string; ms: number; focus: string }[] = MILESTONES.filter((m) => m.ms > goalMs).map((m) => ({ label: m.label as string, ms: m.ms as number, focus: m.focus as string }));
+  const nearest = [...MILESTONES].sort((a, b) => Math.abs(a.ms - goalMs) - Math.abs(b.ms - goalMs))[0];
+  ladder.push({ label: fmtGoal(goalMs), ms: goalMs, focus: goalMs >= 20000 ? nearest.focus : "Your goal: full lookahead, fast recognition and few pauses." });
+  const steps = ladder.map((m) => ({ ...m, reached: best !== null && best < m.ms, current: false }));
   const firstOpen = steps.findIndex((s) => !s.reached);
   if (firstOpen >= 0) steps[firstOpen].current = true;
-  const percent = best === null ? 0 : Math.max(0, Math.min(100, Math.round(((60000 - best) / (60000 - 20000)) * 100)));
-  return { steps, basis, best, percent };
+  const start = Math.max(opts.baselineMs ?? 60000, goalMs + 1);
+  const percent = best === null ? 0 : Math.max(0, Math.min(100, Math.round(((start - best) / (start - goalMs)) * 100)));
+  return { steps, basis, best, percent, goalMs };
 }
 
 export const RANK_NAMES = ["", "CFOP Foundations", "F2L Development", "Two-Look Last Layer", "Full OLL / PLL", "Advanced"];
@@ -37,6 +51,8 @@ export interface RankInputs {
   lessonsDone: string[];
   /** number of cases at or above "memorized" per set id */
   memorized: Record<string, number>;
+  /** onboarding said the user already plans the cross well; counts when there are no Cross Lab attempts */
+  assumedCrossOk?: boolean;
 }
 
 export interface Requirement { label: string; ok: boolean; detail: string }
@@ -53,7 +69,7 @@ export function requirementsFor(rank: number, i: RankInputs): Requirement[] {
     case 1:
       return [
         ao(50000),
-        { label: "Cross averages 8 moves or fewer (5+ Cross Lab attempts)", ok: !!i.cross && i.cross.attempts >= 5 && i.cross.avgMoves > 0 && i.cross.avgMoves <= 8, detail: i.cross ? `${i.cross.avgMoves.toFixed(1)} moves over ${i.cross.attempts} attempts` : "no attempts yet" },
+        { label: "Cross averages 8 moves or fewer (5+ Cross Lab attempts)", ok: (!!i.cross && i.cross.attempts >= 5 && i.cross.avgMoves > 0 && i.cross.avgMoves <= 8) || (!i.cross && !!i.assumedCrossOk), detail: i.cross ? `${i.cross.avgMoves.toFixed(1)} moves over ${i.cross.attempts} attempts` : i.assumedCrossOk ? "from your onboarding answers" : "no attempts yet" },
         { label: "Cross lessons completed", ok: has(["cross-1", "cross-2", "cross-3", "cross-4", "cross-5"]), detail: `${["cross-1", "cross-2", "cross-3", "cross-4", "cross-5"].filter(done).length}/5` },
       ];
     case 2:

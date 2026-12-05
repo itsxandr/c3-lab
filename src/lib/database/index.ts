@@ -6,6 +6,8 @@ import Dexie, { type EntityTable } from "dexie";
 import { newCard as _newCard, review as _review } from "@/engines/retention-engine";
 import { deriveStatus as _deriveStatus } from "@/engines/training-engine";
 import type { Grade } from "ts-fsrs";
+import type { Profile } from "@/engines/coach-engine/profile";
+import { seedCard as _seedCard } from "@/engines/retention-engine";
 import type { Card } from "ts-fsrs";
 import type { Penalty, PortableSession } from "@/engines/timer-engine";
 import type { ScrambleSource } from "@/engines/scramble-engine";
@@ -80,6 +82,7 @@ export class CubeLabDB extends Dexie {
   crossAttempts!: EntityTable<CrossAttemptRow, "id">;
   lessonProgress!: EntityTable<LessonProgressRow, "lessonId">;
   dailyPlans!: EntityTable<DailyPlanRow, "date">;
+  profile!: EntityTable<Profile, "id">;
   sessions!: EntityTable<SessionRow, "id">;
   solves!: EntityTable<SolveRow, "id">;
   userAlgorithms!: EntityTable<UserAlgorithmRow, "caseId">;
@@ -104,6 +107,9 @@ export class CubeLabDB extends Dexie {
     });
     this.version(4).stores({
       dailyPlans: "date",
+    });
+    this.version(5).stores({
+      profile: "id",
     });
   }
 }
@@ -264,4 +270,32 @@ export async function togglePlanItem(date: string, itemId: string, minutes: numb
 export async function setPlanMinutes(date: string, minutes: number, d = db()) {
   const cur = await d.dailyPlans.get(date);
   await d.dailyPlans.put({ date, minutes, completed: cur?.completed ?? [], updatedAt: Date.now() });
+}
+
+/**
+ * Save the onboarding profile and seed starting state: proved cases start as memorized (recall and
+ * recognition cards with a few days of stability, so they come due soon), claimed-but-unproved cases
+ * start as "learning". Never lowers a status the user already earned.
+ */
+export async function saveOnboarding(profile: Profile, memorized: string[], learning: string[], d = db()) {
+  const now = new Date();
+  await d.transaction("rw", d.profile, d.reviewCards, d.userAlgorithms, async () => {
+    await d.profile.put({ ...profile, updatedAt: now.getTime() });
+    for (const caseId of memorized) {
+      for (const [skill, days] of [["recall", 4], ["recognition", 3]] as const) {
+        const id = `${caseId}:${skill}`;
+        const existing = await d.reviewCards.get(id);
+        if (existing && existing.card.stability >= days) continue;
+        await d.reviewCards.put({ id, caseId, skill, card: _seedCard(days, now), updatedAt: now.getTime() });
+      }
+      const cards = await d.reviewCards.where("caseId").equals(caseId).toArray();
+      const status = _deriveStatus(true, Object.fromEntries(cards.map((c) => [c.skill, c.card])));
+      const cur = await d.userAlgorithms.get(caseId);
+      await d.userAlgorithms.put({ ...(cur ?? { caseId }), caseId, status, updatedAt: now.getTime() });
+    }
+    for (const caseId of learning) {
+      const cur = await d.userAlgorithms.get(caseId);
+      if (!cur || cur.status === "unlearned") await d.userAlgorithms.put({ ...(cur ?? { caseId }), caseId, status: "learning", updatedAt: now.getTime() });
+    }
+  });
 }

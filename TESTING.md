@@ -5,6 +5,7 @@
 - `oll.test.ts` — 57 OLLs keep F2L, orient the whole last layer, and are 57 distinct orientation cases mod AUF.
 - `f2l.test.ts` — 41 F2L cases: each case is single-slot (cross + other slots intact), the 41 pair classes are distinct, and every alg solves its case. Classes come from `f2lPairClass` in the cube engine.
 - `coach-plan.test.ts` / `coach-game.test.ts` — plan rules (starter plan, anchors, due reviews, F2L bias, budget re-flow, new-learning limits), analytics, XP caps, streaks, quests, achievements, road and rank gates.
+- `coach-profile.test.ts` — claim resolution (trusted vs proved-only), test-case spread, seeded cards count as memorized, goal-aware road, onboarding answers in the rank gate.
 - `cube-lab.test.ts` — notation leaves, stepping lands on the same state as the whole alg for every case, notation validation.
 - `algorithms.test.ts` — every alg keeps F2L, solves its case (pre/post AUF allowed), PLLs preserve orientation and match their cycle type, all 21 PLLs distinct, alternatives solve the same case, 2-look cases have the expected orientation/permutation profile.
 - `timer-engine.test.ts` — state machine, inspection penalties, Ao5/Ao12/DNF rules, formatting.
@@ -19,6 +20,6 @@
 - `case-scramble.test.ts` — training scrambles are face-turn only and reproduce their case.
 
 End-to-end (`pnpm build && pnpm test:e2e`, Playwright; set `CHROME_PATH` to use an installed Chrome, otherwise `pnpm exec playwright install chromium` once):
-keyboard solves + persistence, 12 quick solves with no missed/double starts, short-hold rejection, penalty shortcuts + delete/undo, sessions, split mode, PLL training mode, csTimer import, 3D lab render; training: learn a set and complete a mixed review across all three skills; coach: starter plan, budget re-flow, XP on completion, due reviews in plan, progress page; learn: lesson completion, Cross Lab rejects a wrong plan and accepts an optimal one.
+keyboard solves + persistence, 12 quick solves with no missed/double starts, short-hold rejection, penalty shortcuts + delete/undo, sessions, split mode, PLL training mode, csTimer import, 3D lab render; training: learn a set and complete a mixed review across all three skills; onboarding: goal/level/skills/algorithms/typed test then personalised plan; coach: starter plan, budget re-flow, XP on completion, due reviews in plan, progress page; learn: lesson completion, Cross Lab rejects a wrong plan and accepts an optimal one.
 
 Data generators: `pnpm gen:data` regenerates search-based datasets (cross insert catalogue).

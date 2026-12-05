@@ -8,11 +8,13 @@ import { crossStats, dayKey, stageShares, weakCases } from "@/engines/coach-engi
 import { buildPlan, type PlanItem } from "@/engines/coach-engine/plan";
 import { achievements, activeDays, computeXp, dailyQuests, levelFromXp, streaks, type GameInputs } from "@/engines/coach-engine/gamification";
 import { evaluateRank, roadToSub20 } from "@/engines/coach-engine/progress";
+import { assumedLessons, DEFAULT_GOAL_MS } from "@/engines/coach-engine/profile";
 import { bestAverage, bestSingle } from "@/engines/timer-engine";
 import { db } from "@/lib/database";
 
 export const DEFAULT_PLAN_MINUTES = 35;
 const CURRICULUM = ["2lk-oll", "2lk-pll", "pll", "oll"];
+const PLAN_LENGTHS = [10, 20, 35, 45, 60, 90];
 
 export function useCoach() {
   const solves = useLiveQuery(() => db().solves.orderBy("createdAt").toArray(), []);
@@ -22,6 +24,7 @@ export function useCoach() {
   const attempts = useLiveQuery(() => db().crossAttempts.toArray(), []);
   const lessons = useLiveQuery(() => db().lessonProgress.toArray(), []);
   const plans = useLiveQuery(() => db().dailyPlans.toArray(), []);
+  const profiles = useLiveQuery(() => db().profile.toArray(), []);
   const [now, setNow] = useState(0);
   useEffect(() => {
     const first = setTimeout(() => setNow(Date.now()), 0);
@@ -33,19 +36,23 @@ export function useCoach() {
   }, []);
 
   return useMemo(() => {
-    if (!solves || !logs || !cards || !userAlgs || !attempts || !lessons || !plans || !now) return null;
+    if (!solves || !logs || !cards || !userAlgs || !attempts || !lessons || !plans || !profiles || !now) return null;
+    const profile = profiles[0] ?? null;
     const today = dayKey(now);
     const todayPlan = plans.find((p) => p.date === today);
-    const minutes = todayPlan?.minutes ?? DEFAULT_PLAN_MINUTES;
+    const preferred = profile ? PLAN_LENGTHS.reduce((a, b) => (Math.abs(b - profile.dailyMinutes) < Math.abs(a - profile.dailyMinutes) ? b : a)) : DEFAULT_PLAN_MINUTES;
+    const minutes = todayPlan?.minutes ?? preferred;
     const nameOf = (id: string) => caseById(id)?.name ?? id;
 
     const cross = crossStats(attempts);
-    const bestAo12 = solves.length >= 12 ? bestAverage(solves, 12) : null;
+    const realAo12 = solves.length >= 12 ? bestAverage(solves, 12) : null;
+    // until there are 12 real solves, fall back to the average the user reported in onboarding
+    const bestAo12 = realAo12 !== null && Number.isFinite(realAo12) ? realAo12 : profile?.startAvgMs ?? null;
     const memorized: Record<string, number> = {};
     for (const set of ALL_SETS) {
       memorized[set.id] = set.cases.filter((c) => ["memorized", "consistent", "mastered"].includes(userAlgs.find((u) => u.caseId === c.id)?.status ?? "")).length;
     }
-    const rank = evaluateRank({ bestAo12: bestAo12 !== null && Number.isFinite(bestAo12) ? bestAo12 : null, cross, lessonsDone: lessons.map((l) => l.lessonId), memorized });
+    const rank = evaluateRank({ bestAo12, cross, lessonsDone: [...lessons.map((l) => l.lessonId), ...assumedLessons(profile)], memorized, assumedCrossOk: !!profile && profile.cross !== "none" });
 
     const learning = userAlgs.filter((u) => u.status !== "unlearned").map((u) => u.caseId);
     // due cards plus up to 10 first-time cards for cases you are learning (same default as the Training page)
@@ -53,7 +60,8 @@ export function useCoach() {
     const recallLogs = logs.filter((l) => l.skill === "recall").slice(-30);
     const recallAccuracy = recallLogs.length >= 5 ? recallLogs.filter((l) => l.grade >= 2).length / recallLogs.length : null;
     const weak = weakCases(logs, nameOf, now);
-    const sets = CURRICULUM.slice(0, rank.rank >= 4 ? 4 : 2);
+    // the next two sets in the curriculum that still have unlearned cases (2-look first, then full PLL, then OLL)
+    const sets = CURRICULUM.filter((sid) => ALL_SETS.find((s) => s.id === sid)!.cases.some((x) => !learning.includes(x.id))).slice(0, 2);
     const nextCases = sets.flatMap((sid) => {
       const c = ALL_SETS.find((s) => s.id === sid)!.cases.find((x) => !learning.includes(x.id));
       return c ? [{ id: c.id, name: `${ALL_SETS.find((s) => s.id === sid)!.label} · ${c.name}`, setId: sid }] : [];
@@ -66,15 +74,15 @@ export function useCoach() {
     const game: GameInputs = {
       solves, reviews: logs, crossAttempts: attempts, lessons,
       statuses: userAlgs.map((u) => ({ caseId: u.caseId, status: u.status })),
-      planItemsCompleted, bestAo12: bestAo12 !== null && Number.isFinite(bestAo12) ? bestAo12 : null, bestSingle: bestSingle(solves), now,
+      planItemsCompleted, bestAo12: realAo12 !== null && Number.isFinite(realAo12) ? realAo12 : null, bestSingle: bestSingle(solves), now,
     };
     const xp = computeXp(game);
     return {
       now, today, minutes, plan, completed: new Set(todayPlan?.completed ?? []),
-      rank, road: roadToSub20(solves), cross, shares, weak, dueReviews,
+      rank, profile, goalMs: profile?.goalMs ?? DEFAULT_GOAL_MS, road: roadToSub20(solves, { goalMs: profile?.goalMs ?? DEFAULT_GOAL_MS, baselineMs: profile?.startAvgMs ?? null }), cross, shares, weak, dueReviews,
       xp, level: levelFromXp(xp.total), streak: streaks(activeDays(game), now), quests: dailyQuests(game), achievements: achievements(game),
       counts: { solves: solves.length, reviews: logs.length, cases: ALL_CASES.length },
       solves, memorized,
     };
-  }, [solves, logs, cards, userAlgs, attempts, lessons, plans, now]);
+  }, [solves, logs, cards, userAlgs, attempts, lessons, plans, profiles, now]);
 }

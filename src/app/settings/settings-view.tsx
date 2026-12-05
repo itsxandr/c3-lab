@@ -120,6 +120,12 @@ export function SettingsView() {
         {warn && <p className="pb-3 text-sm text-danger">{warn}</p>}
       </section>
 
+      <section className="mb-8 rounded-2xl border border-line bg-card px-5 py-4">
+        <h2 className="text-xs uppercase tracking-widest text-muted">Training profile</h2>
+        <p className="mt-2 text-sm text-muted">Your goal, current level and known algorithms drive the plan. Redo the setup whenever they change; it never lowers progress you have already earned.</p>
+        <a href="/onboarding" className="mt-3 inline-block rounded-lg border border-line px-3 py-1.5 text-sm hover:border-lime-dim">Redo onboarding</a>
+      </section>
+
       <div className="flex items-center justify-between">
         <p className="text-xs text-muted">Bluetooth smart timer / smart cube pairing: planned, not available yet.</p>
         <Button variant="danger" onClick={() => s.reset()}>Reset all settings</Button>

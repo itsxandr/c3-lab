@@ -19,3 +19,6 @@ Settings (incl. key bindings, current session, training mode) live in localStora
 
 ## v4 (Milestone 7)
 `dailyPlans` (key `date`, local day): `{ date, minutes, completed: string[], updatedAt }`. The plan itself is derived from the other tables on every load; only the chosen length and completed item ids are stored. XP, level, streak, quests and achievements are derived too (nothing to drift).
+
+## v5
+`profile` (key `id` = "me"): `{ goalMs, startAvgMs, cross, f2l, dailyMinutes, claimed[], proved[], completedAt }`. Written by the onboarding; it also seeds `reviewCards` (recall 4 d, recognition 3 d) and `userAlgorithms` for known cases.
