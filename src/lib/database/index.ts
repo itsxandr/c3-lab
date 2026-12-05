@@ -3,6 +3,7 @@
  * every row has `updatedAt` so a sync layer can diff.
  */
 import Dexie, { type EntityTable } from "dexie";
+import { SYNCED_TABLES } from "@/lib/sync/tables";
 import { newCard as _newCard, review as _review } from "@/engines/retention-engine";
 import { deriveStatus as _deriveStatus } from "@/engines/training-engine";
 import type { Grade } from "ts-fsrs";
@@ -78,7 +79,13 @@ export interface DailyPlanRow { date: string; minutes: number; completed: string
 
 export interface LessonProgressRow { lessonId: string; completedAt: number }
 
+/** A local change that still has to reach the account (see lib/sync). */
+export interface SyncQueueRow { key: string; table: string; pk: string; op: "put" | "delete"; at: number }
+
 export class CubeLabDB extends Dexie {
+  syncQueue!: EntityTable<SyncQueueRow, "key">;
+  /** true while remote changes are written locally, so they are not queued for upload again */
+  applyingRemote = false;
   crossAttempts!: EntityTable<CrossAttemptRow, "id">;
   lessonProgress!: EntityTable<LessonProgressRow, "lessonId">;
   dailyPlans!: EntityTable<DailyPlanRow, "date">;
@@ -110,6 +117,34 @@ export class CubeLabDB extends Dexie {
     });
     this.version(5).stores({
       profile: "id",
+    });
+    this.version(6).stores({
+      syncQueue: "key, table",
+    });
+    // Track every change to the synced tables so they can be uploaded to the signed-in account.
+    for (const [name, pk] of Object.entries(SYNCED_TABLES)) {
+      const table = this.table(name);
+      table.hook("creating", (primKey, obj) => {
+        this.markDirty(name, primKey ?? (obj as Record<string, unknown>)[pk], "put");
+      });
+      table.hook("updating", (_mods, primKey) => {
+        this.markDirty(name, primKey, "put");
+      });
+      table.hook("deleting", (primKey) => {
+        this.markDirty(name, primKey, "delete");
+      });
+    }
+  }
+
+  markDirty(table: string, pk: unknown, op: "put" | "delete") {
+    if (this.applyingRemote || pk == null) return;
+    const row: SyncQueueRow = { key: `${table}:${String(pk)}`, table, pk: String(pk), op, at: Date.now() };
+    // outside the caller's transaction, so callers that did not list syncQueue still work
+    Dexie.ignoreTransaction(() => {
+      this.syncQueue.put(row).then(
+        () => typeof window !== "undefined" && window.dispatchEvent(new Event("c3-dirty")),
+        () => {},
+      );
     });
   }
 }

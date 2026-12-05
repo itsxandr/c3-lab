@@ -7,6 +7,7 @@ import { db, sessionSolves } from "@/lib/database";
 import { useSettings } from "@/stores/settings";
 import { PlanCard } from "@/components/coach/plan-card";
 import { useCoach } from "@/hooks/use-coach";
+import { useAuth } from "@/lib/sync/manager";
 
 export default function Dashboard() {
   const sessionId = useSettings((s) => s.currentSessionId);
@@ -16,6 +17,7 @@ export default function Dashboard() {
       return sid ? sessionSolves(sid) : [];
     }, [sessionId]) ?? [];
   const coach = useCoach();
+  const auth = useAuth();
   const pb = bestSingle(solves);
   const ao12 = averageOf(solves, 12);
   const ref = ao12 && Number.isFinite(ao12) ? ao12 : pb;
@@ -31,6 +33,13 @@ export default function Dashboard() {
         </div>
         <Link href="/timer" className="rounded-xl bg-lime px-5 py-2.5 font-medium text-black hover:bg-lime-dim">Start solving</Link>
       </header>
+
+      {auth.configured && auth.ready && !auth.user && (
+        <Link href="/account" data-testid="signin-banner" className="flex items-center justify-between gap-3 rounded-2xl border border-line bg-card p-4 text-sm hover:border-lime-dim">
+          <span><b>Save your progress.</b> <span className="text-muted">Sign in to keep solves and training on every device. What is on this device moves into your account.</span></span>
+          <span className="shrink-0 text-lime">Sign in</span>
+        </Link>
+      )}
 
       {coach && !coach.profile && (
         <Link href="/onboarding" data-testid="onboarding-banner" className="flex flex-col gap-3 rounded-2xl border border-lime-dim bg-card p-4 sm:flex-row sm:items-center sm:justify-between hover:border-lime">

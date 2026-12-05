@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
-import { BarChart3, Box, Brain, GraduationCap, LayoutDashboard, ListOrdered, MoreHorizontal, Settings, Timer, X } from "lucide-react";
+import { BarChart3, Box, Brain, GraduationCap, LayoutDashboard, ListOrdered, MoreHorizontal, Settings, Timer, User, X } from "lucide-react";
 
 const ITEMS = [
   { href: "/", label: "Dashboard", short: "Home", icon: LayoutDashboard },
@@ -12,6 +12,7 @@ const ITEMS = [
   { href: "/cube-lab", label: "3D Lab", short: "3D Lab", icon: Box },
   { href: "/training", label: "Training", short: "Train", icon: Brain },
   { href: "/progress", label: "Progress", short: "Progress", icon: BarChart3 },
+  { href: "/account", label: "Account", short: "Account", icon: User },
   { href: "/settings", label: "Settings", short: "Settings", icon: Settings },
 ];
 // phone bottom bar: the four things used most while practising, the rest live under "More"
@@ -54,7 +55,7 @@ function TabletRail({ path }: { path: string }) {
       <div className="pb-4 text-center text-base">
         <Logo />
       </div>
-      {ITEMS.map(({ href, label, short, icon: Icon }) => (
+      {ITEMS.map(({ href, short, icon: Icon }) => (
         <Link
           key={href}
           href={href}
@@ -84,7 +85,7 @@ function PhoneNav({ path }: { path: string }) {
         <span className="text-sm text-muted">{current?.label ?? ""}</span>
       </header>
       <nav className="fixed inset-x-0 bottom-0 z-40 flex border-t border-line bg-card/95 pb-[env(safe-area-inset-bottom)] backdrop-blur" aria-label="Main (phone)">
-        {primary.map(({ href, short, label, icon: Icon }) => (
+        {primary.map(({ href, short, icon: Icon }) => (
           <Link
             key={href}
             href={href}

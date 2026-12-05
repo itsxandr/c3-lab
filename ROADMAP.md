@@ -20,3 +20,6 @@ Later: Bluetooth smart timer & smart cube, TNoodle, competition mode.
 ## Arrows and responsive layouts (2026-12-05)
 - PLL (2-look and full) case pictures show swap arrows, computed from cube state (`engines/cube-engine/arrows.ts`, minimal final AUF). Two heads = swap, one head = 3-cycle.
 - Three navigation layouts: phone (<768px: top bar, bottom tabs, More sheet), tablet/iPad (768-1279px: icon rail), desktop (>=1280px: sidebar). Pages reflow per breakpoint.
+
+## Accounts (2026-12-05)
+Sign up / sign in (email + password, reset), per-user sync of solves, sessions, algorithm progress, reviews, lessons, plans and profile. Local data moves into the account on first sign-in.

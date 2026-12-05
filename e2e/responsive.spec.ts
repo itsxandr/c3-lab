@@ -6,7 +6,7 @@ const SIZES = {
   "tablet-landscape": { width: 1180, height: 820 },
   desktop: { width: 1440, height: 900 },
 } as const;
-const ROUTES = ["/", "/timer", "/learn", "/algorithms", "/cube-lab", "/training", "/progress", "/settings", "/onboarding"];
+const ROUTES = ["/", "/timer", "/learn", "/algorithms", "/cube-lab", "/training", "/progress", "/settings", "/account", "/onboarding"];
 
 const overflow = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 

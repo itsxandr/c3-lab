@@ -22,3 +22,7 @@ Settings (incl. key bindings, current session, training mode) live in localStora
 
 ## v5
 `profile` (key `id` = "me"): `{ goalMs, startAvgMs, cross, f2l, dailyMinutes, claimed[], proved[], completedAt }`. Written by the onboarding; it also seeds `reviewCards` (recall 4 d, recognition 3 d) and `userAlgorithms` for known cases.
+
+## Accounts and sync (Supabase)
+`supabase/migrations/0001_user_data.sql`: one generic table `user_data(user_id, kind, id, data jsonb, deleted, updated_at)` with row-level security (each user sees only their rows). `kind` is the Dexie table name, `id` its primary key. Deletes are tombstones; last write wins; `updated_at` is set by the server and is the pull cursor.
+Local side: Dexie v6 adds `syncQueue`; table hooks queue every change (`CubeLabDB.markDirty`). `src/lib/sync/engine.ts` pushes the queue then pulls changes; `manager.ts` handles auth, first sign-in migration of local data, account switching (wipes local) and triggers (3 s after a change, on focus, online, every 60 s). Env: NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY; without them accounts are off and the app is local-only. Settings/shortcuts are not synced yet.
