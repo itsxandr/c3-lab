@@ -45,6 +45,8 @@ export interface Settings {
   timerFontRem: number;
   showScrambleImage: boolean;
   trainingMode: TrainingMode;
+  /** colour you keep on the bottom while solving; turns every algorithm / case view */
+  bottomColor: "white" | "yellow";
   currentSessionId: string | null;
   keys: Record<Action, string>;
 }
@@ -61,6 +63,7 @@ export const DEFAULT_SETTINGS: Settings = {
   timerFontRem: 9,
   showScrambleImage: true,
   trainingMode: "333",
+  bottomColor: "white",
   currentSessionId: null,
   keys: DEFAULT_KEYS,
 };

@@ -80,7 +80,7 @@ export function SolveModal({ solve, index, onClose, precision }: { solve: SolveR
           </div>
         </div>
         <div className="aspect-square rounded-xl border border-line">
-          <Twisty alg="" setup={solve.scramble} controls={false} className="h-full w-full" />
+          <Twisty alg="" setup={solve.scramble} orient="after" controls={false} className="h-full w-full" />
         </div>
       </div>
     </Modal>

@@ -10,13 +10,22 @@ test("onboarding sets goal, level and known algorithms, and the plan follows", a
   await page.getByTestId("next").click();
   await page.getByTestId("level-40000").click();
   await page.getByTestId("next").click();
+  await page.getByTestId("bottom-white").click();
   await page.getByTestId("cross-inspection").click();
   await page.getByTestId("f2l-intuitive").click();
   await page.getByTestId("next").click();
 
+  await expect(page.getByTestId("alg-pick")).toHaveCount(10); // 2-Look OLL pictures
   await page.getByTestId("all-2lk-oll").click();
+  await page.getByTestId("tab-2lk-pll").click();
   await page.getByTestId("all-2lk-pll").click();
-  await expect(page.getByTestId("known-2lk-oll")).toHaveText("10 / 10");
+  await expect(page.getByTestId("known-2lk-oll")).toHaveText("10/10");
+  await page.getByTestId("tab-oll").click();
+  await expect(page.getByTestId("alg-pick")).toHaveCount(57);
+  await page.getByTestId("alg-pick").first().click(); // tap one picture, then untap it
+  await expect(page.getByTestId("known-oll")).toHaveText("1/57");
+  await page.getByTestId("alg-pick").first().click();
+  await expect(page.getByTestId("known-oll")).toHaveText("0/57");
   await page.getByTestId("to-test").click();
 
   // answer every test case with a correct algorithm (look up by displayed name)

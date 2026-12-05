@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/modal";
+import { BottomColorPicker } from "@/components/cube/bottom-color-picker";
 import { ACTION_LABELS, comboOf, DEFAULT_KEYS, prettyCombo, useSettings, type Action } from "@/stores/settings";
 
 /** Shortcuts we refuse to bind because the browser/OS owns them. */
@@ -118,6 +119,12 @@ export function SettingsView() {
           </Row>
         ))}
         {warn && <p className="pb-3 text-sm text-danger">{warn}</p>}
+      </section>
+
+      <section className="mb-8 rounded-2xl border border-line bg-card px-5 py-4">
+        <h2 className="text-xs uppercase tracking-widest text-muted">Cube orientation</h2>
+        <p className="mb-3 mt-2 text-sm text-muted">The colour you keep on the bottom. Every algorithm, case picture and lesson is shown turned to match; the moves themselves never change. Switch any time, for example when you start on yellow.</p>
+        <BottomColorPicker />
       </section>
 
       <section className="mb-8 rounded-2xl border border-line bg-card px-5 py-4">

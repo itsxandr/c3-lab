@@ -103,7 +103,7 @@ export function TimerView() {
           <div className="flex flex-col gap-4">
             {settings.showScrambleImage && scramble && (
               <div className="aspect-[4/3] rounded-2xl border border-line bg-card p-2">
-                <Twisty alg="" setup={scramble.scramble} visualization="2D" controls={false} className="h-full w-full" />
+                <Twisty alg="" setup={scramble.scramble} visualization="2D" orient="after" controls={false} className="h-full w-full" />
               </div>
             )}
             <StatsPanel stats={stats} precision={precision} />

@@ -2,6 +2,7 @@
 import { useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { useLiveQuery } from "dexie-react-hooks";
+import { BottomColorPicker } from "@/components/cube/bottom-color-picker";
 import { AlgPlayer } from "@/components/cube/alg-player";
 import { ALL_CASES } from "@/data/algorithms";
 import { invertAlg, notationError } from "@/engines/cube-engine";
@@ -69,6 +70,7 @@ export function CubeLab() {
           </label>
         )}
 
+        <BottomColorPicker />
         <label className="text-sm text-muted">
           Speed {speed.toFixed(2)}×
           <input type="range" min={0.25} max={3} step={0.25} value={speed} onChange={(e) => setSpeed(+e.target.value)} className="w-full accent-[#c6f432]" />

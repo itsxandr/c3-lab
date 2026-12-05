@@ -133,7 +133,7 @@ export function CrossLab() {
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_400px]">
         <div className="aspect-square max-h-[65vh] rounded-2xl border border-line bg-card">
-          {round && <Twisty key={heldSetup + (verdict ? "v" : "")} setup={heldSetup} alg={shownAlg} stickering={verdict && color === "yellow" ? "Cross" : "full"} tempoScale={0.8} controls={!!verdict} className="h-full w-full" />}
+          {round && <Twisty key={heldSetup + (verdict ? "v" : "")} setup={heldSetup} alg={shownAlg} stickering={verdict && color === "yellow" ? "Cross" : "full"} tempoScale={0.8} orient={false} controls={!!verdict} className="h-full w-full" />}
         </div>
         <div className="flex flex-col gap-4">
           <div className="rounded-2xl border border-line bg-card p-4">

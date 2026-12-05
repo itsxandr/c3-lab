@@ -35,3 +35,18 @@ test("Algorithms: full sets are listed and open in the 3D Lab", async ({ page })
   await expect(page).toHaveURL(/cube-lab\?case=oll-21/);
   await expect(page.getByTestId("move").first()).toBeVisible();
 });
+
+test("3D Lab: bottom colour switch keeps working and persists", async ({ page }) => {
+  await page.goto("/cube-lab?case=pll-t");
+  await expect(page.getByTestId("move").first()).toBeVisible();
+  await expect(page.getByTestId("bottom-white")).toHaveAttribute("aria-pressed", "true");
+  await page.getByTestId("bottom-yellow").click();
+  await expect(page.getByTestId("bottom-yellow")).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("button", { name: "Step forward" }).click();
+  await expect(page.getByTestId("step-counter")).toContainText("1 /");
+  await page.reload();
+  await expect(page.getByTestId("bottom-yellow")).toHaveAttribute("aria-pressed", "true");
+  await page.goto("/settings");
+  await page.getByTestId("bottom-white").click();
+  await expect(page.getByTestId("bottom-white")).toHaveAttribute("aria-pressed", "true");
+});

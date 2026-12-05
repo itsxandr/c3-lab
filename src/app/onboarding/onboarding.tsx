@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 import { useLiveQuery } from "dexie-react-hooks";
 import { Button } from "@/components/ui/modal";
 import { CaseView } from "@/components/training/case-view";
+import { CaseThumb } from "@/components/training/case-thumb";
+import { BottomColorPicker } from "@/components/cube/bottom-color-picker";
 import { ALL_SETS } from "@/data/algorithms";
 import { invertAlg } from "@/engines/cube-engine";
 import { checkCaseAlg, goalForCase } from "@/engines/cube-engine/case-check";
@@ -40,6 +42,7 @@ export function Onboarding() {
   const [typed, setTyped] = useState<Record<string, string>>({});
   const [skipTest, setSkipTest] = useState(false);
   const [loaded, setLoaded] = useState(false);
+  const [setTab, setSetTab] = useState(SETS[0].id);
 
   // Prefill from a previous profile (redo) or from real solves already recorded.
   useEffect(() => {
@@ -149,6 +152,11 @@ export function Onboarding() {
       {step === 2 && (
         <section className="flex flex-col gap-6 rounded-2xl border border-line bg-card p-6">
           <div>
+            <h2 className="mb-1 text-lg font-medium">Which colour do you solve on the bottom?</h2>
+            <p className="mb-3 text-sm text-muted">All pictures follow this, so the cases look like what is on your cube. You can switch later in Settings or the 3D Lab.</p>
+            <BottomColorPicker />
+          </div>
+          <div>
             <h2 className="mb-2 text-lg font-medium">How is your cross?</h2>
             <div className="flex flex-col gap-2">
               {CROSS_OPTIONS.map((o) => (
@@ -174,25 +182,39 @@ export function Onboarding() {
       {step === 3 && (
         <section className="rounded-2xl border border-line bg-card p-6">
           <h2 className="mb-1 text-lg font-medium">Which algorithms do you already know?</h2>
-          <p className="mb-4 text-sm text-muted">Tap the ones you can execute from memory. Be honest: you will be tested on a few next, and anything you only half know is better left off.</p>
-          {SETS.map((s) => {
-            const n = s.cases.filter((c) => claimed.includes(c.id)).length;
-            return (
-              <div key={s.id} className="mb-5">
-                <div className="mb-2 flex items-center gap-3 text-sm">
-                  <span className="font-medium">{s.label}</span>
-                  <span className="text-muted" data-testid={`known-${s.id}`}>{n} / {s.cases.length}</span>
-                  <button onClick={() => toggleSet(s.id, true)} className="text-xs text-silver underline" data-testid={`all-${s.id}`}>I know all of these</button>
-                  <button onClick={() => toggleSet(s.id, false)} className="text-xs text-muted underline">None</button>
-                </div>
-                <div className="flex flex-wrap gap-1.5">
-                  {s.cases.map((c) => (
-                    <button key={c.id} onClick={() => toggle(c.id)} className={`rounded-lg border px-2 py-1 text-xs ${claimed.includes(c.id) ? "border-lime text-lime" : "border-line text-muted"}`}>{c.name}</button>
-                  ))}
-                </div>
+          <p className="mb-4 text-sm text-muted">
+            No need to know the names. Each picture is the last layer seen from above, with your bottom colour on the bottom; tap the ones where you
+            would instinctively know what to do. Hover for the name and moves. You will be tested on a few next, so leave off any you only half know.
+          </p>
+          <div className="mb-4 flex flex-wrap gap-2">
+            {SETS.map((s) => {
+              const n = s.cases.filter((c) => claimed.includes(c.id)).length;
+              return (
+                <button key={s.id} onClick={() => setSetTab(s.id)} data-testid={`tab-${s.id}`} className={`rounded-full border px-3 py-1 text-sm ${setTab === s.id ? "border-lime text-lime" : "border-line text-silver"}`}>
+                  {s.label} <span className="text-muted" data-testid={`known-${s.id}`}>{n}/{s.cases.length}</span>
+                </button>
+              );
+            })}
+          </div>
+          {SETS.filter((s) => s.id === setTab).map((s) => (
+            <div key={s.id}>
+              <div className="mb-3 flex items-center gap-3 text-xs">
+                <button onClick={() => toggleSet(s.id, true)} className="text-silver underline" data-testid={`all-${s.id}`}>I know all of these</button>
+                <button onClick={() => toggleSet(s.id, false)} className="text-muted underline">None</button>
               </div>
-            );
-          })}
+              <div className="grid grid-cols-5 gap-3" data-testid="alg-grid">
+                {s.cases.map((c) => {
+                  const on = claimed.includes(c.id);
+                  return (
+                    <button key={c.id} onClick={() => toggle(c.id)} aria-pressed={on} aria-label={c.name} title={`${c.name}: ${c.algs[0]}`} data-testid="alg-pick" className={`rounded-xl border p-2 text-left ${on ? "border-lime bg-card-2" : "border-line"}`}>
+                      <CaseThumb c={c} />
+                      <div className={`mt-1 truncate text-xs ${on ? "text-lime" : "text-muted"}`}>{on ? "✓ " : ""}{c.name}</div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
         </section>
       )}
 
