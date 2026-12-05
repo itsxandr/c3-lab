@@ -21,6 +21,6 @@
 - `case-scramble.test.ts` — training scrambles are face-turn only and reproduce their case.
 
 End-to-end (`pnpm build && pnpm test:e2e`, Playwright; set `CHROME_PATH` to use an installed Chrome, otherwise `pnpm exec playwright install chromium` once):
-keyboard solves + persistence, 12 quick solves with no missed/double starts, short-hold rejection, penalty shortcuts + delete/undo, sessions, split mode, PLL training mode, csTimer import, 3D lab render; training: learn a set and complete a mixed review across all three skills; onboarding: goal/level/skills/algorithms/typed test then personalised plan; coach: starter plan, budget re-flow, XP on completion, due reviews in plan, progress page; learn: lesson completion, Cross Lab rejects a wrong plan and accepts an optimal one.
+keyboard solves + persistence, 12 quick solves with no missed/double starts, short-hold rejection, penalty shortcuts + delete/undo, sessions, split mode, PLL training mode, csTimer import, 3D lab render; training: learn a set and complete a mixed review across all three skills; onboarding: goal/level/skills/algorithms/typed test then personalised plan; training help: study step for new cards, hints and Show algorithm count as lapses; coach: starter plan, budget re-flow, XP on completion, due reviews in plan, progress page; learn: lesson completion, Cross Lab rejects a wrong plan and accepts an optimal one.
 
 Data generators: `pnpm gen:data` regenerates search-based datasets (cross insert catalogue).

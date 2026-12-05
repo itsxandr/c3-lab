@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Grade } from "ts-fsrs";
 import { Button } from "@/components/ui/modal";
 import { ALL_CASES, type AlgorithmCase } from "@/data/algorithms";
+import { invertAlg } from "@/engines/cube-engine";
 import { checkCaseAlg, goalForCase } from "@/engines/cube-engine/case-check";
 import { Rating, type Skill } from "@/engines/retention-engine";
 import { GRADE_LABELS, presentCase, recognitionOptions, suggestGrade, type QueueItem } from "@/engines/training-engine";
@@ -17,7 +18,14 @@ interface Result {
   correct: boolean;
   ms: number;
   detail?: string;
+  /** the algorithm was shown in full: counts as a lapse */
+  peeked?: boolean;
+  /** hints were used: grade is capped at Hard */
+  hinted?: boolean;
 }
+
+/** What the user looked at during the current item. */
+interface Peek { i: number; full: boolean; hints: number }
 
 function label(c: AlgorithmCase) {
   return `${c.stage.toUpperCase().replace("2LK-", "2-look ")} · ${c.name}`;
@@ -30,6 +38,19 @@ export function ReviewSession({ items, onDone }: { items: QueueItem[]; onDone: (
   const c = useMemo(() => ALL_CASES.find((x) => x.id === item?.caseId), [item]);
   const setup = useMemo(() => (c ? presentCase(c) : ""), [c, i]); // eslint-disable-line react-hooks/exhaustive-deps
   const [result, setResult] = useState<Result | null>(null);
+  const [peek, setPeek] = useState<Peek>({ i: -1, full: false, hints: 0 });
+  const [studied, setStudied] = useState(-1);
+  const now = peek.i === i ? peek : { i, full: false, hints: 0 };
+  const showPeek = () => setPeek({ ...now, i, full: true });
+  const moreHint = () => setPeek({ ...now, i, hints: now.hints + 1 });
+  // First time a recall / execution card shows up the user cannot know the algorithm yet: study first.
+  const needsStudy = !!item && item.isNew && item.skill !== "recognition" && studied !== i;
+  const answer = (r: Result) =>
+    setResult(
+      now.full
+        ? { ...r, correct: false, peeked: true, detail: "You looked at the algorithm, so this counts as a lapse and it will come back soon. Do it a few times to lock it in." }
+        : { ...r, hinted: now.hints > 0, detail: now.hints > 0 && r.correct ? `${r.detail ? r.detail + " " : ""}Used ${now.hints} hint${now.hints > 1 ? "s" : ""}, so the grade is capped at Hard.` : r.detail },
+    );
   const [execSetup, setExecSetup] = useState<{ i: number; s: string } | null>(null);
   const viewSetup = execSetup && execSetup.i === i ? execSetup.s : setup;
 
@@ -49,7 +70,10 @@ export function ReviewSession({ items, onDone }: { items: QueueItem[]; onDone: (
     [item, result, next],
   );
 
-  const suggested = c && result ? suggestGrade(item.skill, c, result.correct, result.ms) : null;
+  let suggested = c && result ? suggestGrade(item.skill, c, result.correct, result.ms) : null;
+  if (suggested && result?.hinted && suggested > Rating.Hard) suggested = Rating.Hard;
+  if (suggested && result?.peeked) suggested = Rating.Again;
+  const showDemo = now.full || needsStudy || (!!result && !result.correct);
 
   // grade keys once answered: 1-4, Enter = suggested
   useEffect(() => {
@@ -69,16 +93,33 @@ export function ReviewSession({ items, onDone }: { items: QueueItem[]; onDone: (
   return (
     <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
       <div className="max-h-[70vh]">
-        <CaseView key={`${i}`} c={c} setup={viewSetup} />
+        {showDemo ? (
+          // canonical angle so the algorithm solves the picture exactly as written
+          <CaseView key={`${i}-demo`} c={c} setup={c.setup ?? invertAlg(c.algs[0])} alg={c.algs[0]} controls tempo={0.8} />
+        ) : (
+          <CaseView key={`${i}`} c={c} setup={viewSetup} />
+        )}
       </div>
       <div className="flex flex-col gap-4">
         <div className="flex items-center justify-between text-sm text-muted">
           <span className="uppercase tracking-widest">{item.skill}{item.isNew && <span className="ml-2 rounded bg-lime px-1.5 text-[10px] text-black">NEW</span>}</span>
           <span>{i + 1} / {items.length}</span>
         </div>
-        {!result && item.skill === "recognition" && <Recognition key={i} c={c} onAnswer={setResult} />}
-        {!result && item.skill === "recall" && <Recall key={i} c={c} setup={setup} onAnswer={setResult} />}
-        {!result && item.skill === "execution" && <Execution key={i} c={c} onAnswer={setResult} onSetup={(s) => setExecSetup({ i, s })} />}
+        {!result && needsStudy && (
+          <div className="flex flex-col gap-3 rounded-2xl border border-lime-dim bg-card p-4" data-testid="study">
+            <div className="text-xs uppercase tracking-widest text-lime">New · study first</div>
+            <div className="font-medium">{label(c)}</div>
+            {c.recognition && <p className="text-sm text-muted">{c.recognition}</p>}
+            <div className="flex flex-col gap-1">
+              {c.algs.map((a, k) => <div key={a} className={`font-mono text-sm ${k === 0 ? "text-silver" : "text-muted"}`}>{a}</div>)}
+            </div>
+            <p className="text-xs text-muted">Watch it on the cube, try it with your hands, then continue. The first moves on the left are the standard angle.</p>
+            <Button variant="primary" onClick={() => setStudied(i)} data-testid="study-done">I&apos;ve studied it, test me</Button>
+          </div>
+        )}
+        {!result && !needsStudy && item.skill === "recognition" && <Recognition key={i} c={c} onAnswer={setResult} />}
+        {!result && !needsStudy && item.skill === "recall" && <Recall key={i} c={c} setup={setup} onAnswer={answer} hints={now.hints} full={now.full} onHint={moreHint} onShow={showPeek} />}
+        {!result && !needsStudy && item.skill === "execution" && <Execution key={i} c={c} onAnswer={answer} onSetup={(s) => setExecSetup({ i, s })} full={now.full} onShow={showPeek} />}
         {result && (
           <div className="rounded-2xl border border-line bg-card p-4">
             <div className={`text-lg font-semibold ${result.correct ? "text-lime" : "text-danger"}`}>{result.correct ? "Correct" : "Not quite"} · {formatMs(result.ms)}s</div>
@@ -135,7 +176,9 @@ function Recognition({ c, onAnswer }: { c: AlgorithmCase; onAnswer: (r: Result) 
   );
 }
 
-function Recall({ c, setup, onAnswer }: { c: AlgorithmCase; setup: string; onAnswer: (r: Result) => void }) {
+function Recall({ c, setup, onAnswer, hints, full, onHint, onShow }: { c: AlgorithmCase; setup: string; onAnswer: (r: Result) => void; hints: number; full: boolean; onHint: () => void; onShow: () => void }) {
+  const moves = c.algs[0].split(/\s+/);
+  const shown = moves.slice(0, hints * 3).join(" ");
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const start = useStartTime();
@@ -159,13 +202,21 @@ function Recall({ c, setup, onAnswer }: { c: AlgorithmCase; setup: string; onAns
       <input autoFocus value={text} onChange={(e) => setText(e.target.value)} placeholder="R U R' U' …" className="rounded-lg border border-line bg-card-2 px-3 py-2 font-mono" />
       <div className="flex gap-2">
         <Button variant="primary" type="submit" disabled={busy}>Check</Button>
-        <Button type="button" onClick={() => onAnswer({ correct: false, ms: performance.now() - start.current, detail: "Skipped." })}>I don&apos;t know</Button>
+        <Button type="button" onClick={onHint} disabled={full || hints * 3 >= moves.length} data-testid="hint">Hint (next 3 moves)</Button>
+        <Button type="button" onClick={onShow} disabled={full} data-testid="show-alg">Show algorithm</Button>
       </div>
+      {(hints > 0 || full) && (
+        <div className="rounded-lg border border-line bg-card-2 p-3 font-mono text-sm text-silver" data-testid="hint-text">
+          {full ? c.algs.join("   ·   ") : `${shown} …`}
+          <div className="mt-1 font-sans text-xs text-muted">{full ? "Shown in full: this review counts as a lapse. You can still type it to practise." : "Hints are from the standard angle. Using hints caps the grade at Hard."}</div>
+        </div>
+      )}
+      <button type="button" className="self-start text-xs text-muted underline" onClick={() => onAnswer({ correct: false, ms: performance.now() - start.current, detail: "Skipped." })}>I don&apos;t know (skip)</button>
     </form>
   );
 }
 
-function Execution({ c, onAnswer, onSetup }: { c: AlgorithmCase; onAnswer: (r: Result) => void; onSetup: (s: string) => void }) {
+function Execution({ c, onAnswer, onSetup, full, onShow }: { c: AlgorithmCase; onAnswer: (r: Result) => void; onSetup: (s: string) => void; full: boolean; onShow: () => void }) {
   const [phase, setPhase] = useState<"wait" | "run" | "done">("wait");
   const [scramble, setScramble] = useState<string | null>(null);
   useEffect(() => {
@@ -214,6 +265,17 @@ function Execution({ c, onAnswer, onSetup }: { c: AlgorithmCase; onAnswer: (r: R
       <p data-testid="exec-setup" className="font-mono text-silver">{scramble ?? "…"}</p>
       <p className="text-sm text-muted">That&apos;s <b className="text-ink">{label(c)}</b>. Press <kbd className="rounded bg-card-2 px-1">Space</kbd>, execute from memory, and press Space again.</p>
       <div className="tabular text-center text-6xl font-semibold">{formatMs(phase === "run" ? now - t0 : ms)}</div>
+      {phase !== "done" && (
+        <div className="flex flex-col gap-2">
+          <Button onClick={onShow} disabled={full} data-testid="show-alg">Don&apos;t remember it? Show algorithm</Button>
+          {full && (
+            <div className="rounded-lg border border-line bg-card-2 p-3 font-mono text-sm text-silver" data-testid="hint-text">
+              {c.algs.map((a) => <div key={a}>{a}</div>)}
+              <div className="mt-1 font-sans text-xs text-muted">Shown in full: this review counts as a lapse. Watch it on the cube, then do it with the timer to practise.</div>
+            </div>
+          )}
+        </div>
+      )}
       {phase === "done" && (
         <div className="grid grid-cols-2 gap-2">
           <Button variant="primary" onClick={() => onAnswer({ correct: true, ms })}>Clean execution</Button>

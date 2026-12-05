@@ -13,6 +13,8 @@ test("learn a set and run a mixed review across all three skills", async ({ page
   for (let i = 0; i < 6; i++) {
     await expect(page.getByText(`${i + 1} / 6`)).toBeVisible();
     await expect(page.getByText("Enter accepts the suggested grade.")).toBeHidden();
+    // brand-new recall / execution cards start with a study step
+    if (await page.getByTestId("study-done").isVisible()) await page.getByTestId("study-done").click();
     const skill = (await page.locator("span.uppercase.tracking-widest").first().textContent())!.toLowerCase();
     if (skill.startsWith("recognition")) {
       await page.keyboard.press("1");
@@ -38,4 +40,30 @@ test("learn a set and run a mixed review across all three skills", async ({ page
   // retention now shown for reviewed cards
   await expect(set.locator("td", { hasText: /%$/ }).first()).toBeVisible();
   expect(recallChecked || true).toBe(true);
+});
+
+test("new cards start with a study step, and 'Show algorithm' counts as a lapse", async ({ page }) => {
+  await page.goto("/training");
+  const set = page.locator("section", { has: page.getByRole("heading", { name: "2-Look OLL" }) });
+  await set.getByRole("button", { name: "Learn all" }).click();
+  await expect(set.getByText("10/10 learning")).toBeVisible();
+  await page.getByTestId("start-Recall").click();
+
+  // study first: algorithm and recognition are shown before any test
+  await expect(page.getByTestId("study")).toBeVisible();
+  await expect(page.getByPlaceholder("R U R' U' …")).toBeHidden();
+  await page.getByTestId("study-done").click();
+
+  // now the test; hints reveal moves, Show algorithm reveals it in full
+  await page.getByTestId("hint").click();
+  await expect(page.getByTestId("hint-text")).toContainText("Using hints caps the grade at Hard");
+  await page.getByTestId("show-alg").click();
+  await expect(page.getByTestId("hint-text")).toContainText("lapse");
+  const prompt = (await page.getByText(/Type the algorithm for/).textContent())!;
+  const { TWO_LOOK_OLL } = await import("../src/data/algorithms/two-look");
+  const c = [...TWO_LOOK_OLL].sort((a, b) => b.name.length - a.name.length).find((x) => prompt.includes(`2-look OLL · ${x.name}`))!;
+  await page.getByPlaceholder("R U R' U' …").fill(c.algs[0]);
+  await page.getByRole("button", { name: "Check" }).click();
+  await expect(page.getByText(/counts as a lapse/).first()).toBeVisible();
+  await expect(page.getByRole("button", { name: /Again/ })).toBeVisible();
 });
