@@ -14,7 +14,7 @@ export function ProgressView() {
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="grid grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 gap-3 md:gap-4 xl:grid-cols-4">
         <Card><Stat label="Level" value={String(level.level)} hint={`${level.into} / ${level.needed} XP to next · ${xp.total} total`} /><div className="mt-3 h-1.5 rounded-full bg-card-2"><div className="h-full rounded-full bg-lime" style={{ width: `${(level.into / level.needed) * 100}%` }} /></div></Card>
         <Card><Stat label="Streak" value={`${streak.current} d`} hint={`Best ${streak.best} days`} /></Card>
         <Card><Stat label="Single PB" value={formatMs(bestSingle(c.solves))} hint={`Ao12 ${formatMs(averageOf(c.solves, 12))}`} /></Card>
@@ -22,7 +22,7 @@ export function ProgressView() {
       </div>
 
       <Card title={`Road to ${road.steps[road.steps.length - 1].label.toLowerCase()}`}>
-        <ol className="grid grid-cols-4 gap-3" data-testid="road">
+        <ol className="grid grid-cols-2 gap-3 md:grid-cols-4" data-testid="road">
           {road.steps.map((s) => (
             <li key={s.label} className={`rounded-xl border p-3 ${s.reached ? "border-lime-dim bg-card-2" : s.current ? "border-lime" : "border-line"}`}>
               <div className={`font-medium ${s.reached ? "text-lime" : ""}`}>{s.reached ? "✓ " : ""}{s.label}</div>
@@ -32,7 +32,7 @@ export function ProgressView() {
         </ol>
       </Card>
 
-      <div className="grid grid-cols-2 gap-4">
+      <div className="grid gap-4 lg:grid-cols-2">
         <Card title={`Rank ${rank.rank} · ${rank.name}`}>
           {rank.next ? (
             <>
@@ -66,7 +66,7 @@ export function ProgressView() {
 
       <Card title="Solve history"><TimesChart solves={c.solves} /></Card>
 
-      <div className="grid grid-cols-2 gap-4">
+      <div className="grid gap-4 lg:grid-cols-2">
         <Card title="Where your time goes">
           {shares ? (
             <ul className="space-y-2" data-testid="stage-shares">
@@ -110,7 +110,7 @@ export function ProgressView() {
       </Card>
 
       <Card title="Algorithm mastery">
-        <ul className="grid grid-cols-2 gap-x-6 gap-y-2 text-sm">
+        <ul className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
           {ALL_SETS.map((s) => (
             <li key={s.id} className="flex justify-between"><span>{s.label}</span><span className="tabular text-muted">{c.memorized[s.id] ?? 0} / {s.cases.length} memorized</span></li>
           ))}
@@ -118,7 +118,7 @@ export function ProgressView() {
       </Card>
 
       <Card title={`Achievements · ${c.achievements.filter((a) => a.unlocked).length}/${c.achievements.length}`}>
-        <ul className="grid grid-cols-3 gap-3" data-testid="achievements">
+        <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3" data-testid="achievements">
           {c.achievements.map((a) => (
             <li key={a.id} data-unlocked={a.unlocked} className={`rounded-xl border p-3 ${a.unlocked ? "border-lime-dim" : "border-line opacity-60"}`}>
               <div className={`text-sm font-medium ${a.unlocked ? "text-lime" : ""}`}>{a.unlocked ? "★ " : ""}{a.title}</div>

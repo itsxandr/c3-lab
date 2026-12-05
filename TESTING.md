@@ -25,3 +25,7 @@ End-to-end (`pnpm build && pnpm test:e2e`, Playwright; set `CHROME_PATH` to use 
 keyboard solves + persistence, 12 quick solves with no missed/double starts, short-hold rejection, penalty shortcuts + delete/undo, sessions, split mode, PLL training mode, csTimer import, 3D lab render; training: learn a set and complete a mixed review across all three skills; onboarding: goal/level/skills/algorithms/typed test then personalised plan; training help: study step for new cards, hints and Show algorithm count as lapses; coach: starter plan, budget re-flow, XP on completion, due reviews in plan, progress page; learn: lesson completion, Cross Lab rejects a wrong plan and accepts an optimal one.
 
 Data generators: `pnpm gen:data` regenerates search-based datasets (cross insert catalogue).
+
+## Arrows and layouts
+- `tests/arrows.test.ts`: cycle shapes (T, H, U, A), textbook T-perm geometry, every PLL/2-look PLL case has arrows.
+- `e2e/responsive.spec.ts`: no sideways scrolling on every route at phone, iPad portrait/landscape and desktop; correct nav per size; arrows present on PLL pictures only.

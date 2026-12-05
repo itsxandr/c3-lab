@@ -6,10 +6,11 @@ import { useUI } from "@/stores/ui";
 export function Shell({ children }: { children: React.ReactNode }) {
   const focus = useUI((s) => s.focus);
   return (
-    <>
+    <div className="flex min-h-dvh flex-col md:flex-row">
       {!focus && <Nav />}
-      <main className={`min-w-0 flex-1 ${focus ? "px-10 py-8" : "px-8 py-8"}`}>{children}</main>
+      {/* phone: tight padding and room for the bottom tab bar; tablet: medium; desktop: roomy */}
+      <main className={`min-w-0 flex-1 ${focus ? "px-4 py-6 md:px-10 md:py-8" : "px-4 pb-24 pt-5 md:px-6 md:pb-8 md:pt-6 xl:px-8 xl:py-8"}`}>{children}</main>
       <Toast />
-    </>
+    </div>
   );
 }

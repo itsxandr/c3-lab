@@ -95,8 +95,8 @@ export function AlgPlayer({ alg, setup = "", stickering = "full", speed = 1, sta
     <div className="flex flex-col gap-3">
       <div className="relative aspect-square max-h-[60vh] rounded-2xl border border-line bg-card">
         <Twisty alg={alg} setup={setup} stickering={stickering} tempoScale={speed} controls={false} onPlayer={onPlayer} className="h-full w-full" />
-        <div className="pointer-events-none absolute bottom-3 left-3 max-w-[62%] rounded-xl border border-line bg-bg/80 px-3 py-2 text-xs backdrop-blur" data-testid="view-guide">
-          <div className="mb-1 font-medium text-silver">Look at: {lookAtHint(stage)}</div>
+        <div className="pointer-events-none absolute bottom-3 left-3 max-w-[62%] rounded-xl border border-line bg-bg/80 px-2 py-1.5 sm:px-3 sm:py-2 text-xs backdrop-blur" data-testid="view-guide">
+          <div className="mb-1 hidden font-medium text-silver sm:block">Look at: {lookAtHint(stage)}</div>
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-muted">
             {(["U", "F", "R"] as const).map((f) => (
               <span key={f} className="flex items-center gap-1" data-testid={`face-${f}`}>

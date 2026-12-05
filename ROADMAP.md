@@ -16,3 +16,7 @@ Later: Bluetooth smart timer & smart cube, TNoodle, competition mode.
 **Review help** — ✅ New recall/execution cards start with a study step (algorithm, recognition note, animated demo). Any recall/execution review has Hint (next 3 moves, grade capped at Hard) and Show algorithm (animated demo; counts as a lapse so the card returns soon).
 
 **Help for every set** — ✅ Onboarding, Algorithms browser and review help cover 2-look OLL/PLL, full PLL, full OLL and F2L. Pictures: top-down last-layer view for LL sets, flat cube net for F2L. Per-stage technique notes (`training-engine/help.ts`), hint ladder (technique note, then moves; 2 per step for F2L, 3 otherwise), recognition by algorithm (names shown small).
+
+## Arrows and responsive layouts (2026-12-05)
+- PLL (2-look and full) case pictures show swap arrows, computed from cube state (`engines/cube-engine/arrows.ts`, minimal final AUF). Two heads = swap, one head = 3-cycle.
+- Three navigation layouts: phone (<768px: top bar, bottom tabs, More sheet), tablet/iPad (768-1279px: icon rail), desktop (>=1280px: sidebar). Pages reflow per breakpoint.

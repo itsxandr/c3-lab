@@ -109,7 +109,7 @@ export function Onboarding() {
       <header>
         <h1 className="text-3xl font-semibold tracking-tight">Set up your training</h1>
         <p className="mt-1 text-sm text-muted">A few questions and a short test, so your plan starts where you actually are. Takes about two minutes. You can redo it any time from Settings.</p>
-        <ol className="mt-4 flex gap-2 text-xs">
+        <ol className="mt-4 flex flex-wrap gap-2 text-xs">
           {STEPS.map((s, i) => (
             <li key={s} className={`rounded-full border px-3 py-1 ${i === step ? "border-lime text-lime" : i < step ? "border-lime-dim text-silver" : "border-line text-muted"}`}>{i + 1}. {s}</li>
           ))}
@@ -140,7 +140,7 @@ export function Onboarding() {
             A rough guess is fine. As soon as you record solves in the timer, your real times replace this.
             {solves && solves.length >= 5 && " We pre-selected a bucket from your recorded solves."}
           </p>
-          <div className="grid grid-cols-4 gap-2">
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
             {LEVEL_BUCKETS.map((b) => (
               <button key={b.ms} onClick={() => setBucket(b.ms)} data-testid={`level-${b.ms}`} className={`rounded-xl border px-3 py-2 text-sm ${bucket === b.ms ? "border-lime text-lime" : "border-line text-silver"}`}>{b.label}</button>
             ))}
@@ -205,7 +205,7 @@ export function Onboarding() {
               {[...new Set(s.cases.map((c) => c.group ?? ""))].map((g) => (
                 <div key={g} className="mb-4">
                   {g && s.cases.some((c) => c.group !== g) && <div className="mb-2 text-xs uppercase tracking-widest text-muted">{g}</div>}
-                  <div className="grid grid-cols-5 gap-3" data-testid="alg-grid">
+                  <div className="grid grid-cols-3 gap-3 sm:grid-cols-4 md:grid-cols-5" data-testid="alg-grid">
                     {s.cases.filter((c) => (c.group ?? "") === g).map((c) => {
                       const on = claimed.includes(c.id);
                       return (
@@ -236,8 +236,8 @@ export function Onboarding() {
                   const c = caseById(id)!;
                   const done = id in results;
                   return (
-                    <div key={id} className="grid grid-cols-[140px_1fr] gap-4" data-testid="test-case">
-                      <CaseView c={c} setup={c.setup ?? invertAlg(c.algs[0])} className="w-[140px]" />
+                    <div key={id} className="grid gap-4 sm:grid-cols-[140px_1fr]" data-testid="test-case">
+                      <CaseView c={c} setup={c.setup ?? invertAlg(c.algs[0])} className="w-[140px] max-w-full" />
                       <div>
                         <div className="font-medium">{c.stage.toUpperCase()} · {c.name}</div>
                         <input value={typed[id] ?? ""} onChange={(e) => setTyped((t) => ({ ...t, [id]: e.target.value }))} onKeyDown={(e) => e.key === "Enter" && void check(id)} disabled={done} placeholder="R U R' U' …" aria-label={`Algorithm for ${c.name}`} className="mt-2 w-full rounded border border-line bg-card-2 p-2 font-mono text-sm" />

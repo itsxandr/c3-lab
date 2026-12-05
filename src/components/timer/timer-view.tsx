@@ -80,9 +80,9 @@ export function TimerView() {
         <div
           {...t.padHandlers}
           data-testid="timer-pad"
-          className={`relative flex touch-none select-none flex-col items-center justify-center rounded-2xl ${focus ? "min-h-[70vh]" : "min-h-[38vh] border border-line bg-card/40"}`}
+          className={`relative flex touch-none select-none flex-col items-center justify-center rounded-2xl ${focus ? "min-h-[70vh]" : "min-h-[45dvh] border border-line md:min-h-[38vh] bg-card/40"}`}
         >
-          <div data-testid="timer-display" className={`tabular font-semibold leading-none ${color}`} style={{ fontSize: `${settings.timerFontRem}rem` }}>
+          <div data-testid="timer-display" className={`tabular font-semibold leading-none ${color}`} style={{ fontSize: `min(${settings.timerFontRem}rem, 24vw)` }}>
             {display}
           </div>
           {inInspection && alert && <div className="mt-3 text-sm text-muted">{alert}s</div>}
@@ -95,7 +95,7 @@ export function TimerView() {
           )}
           {!focus && p === "idle" && (
             <div className="absolute bottom-3 text-xs text-muted">
-              Hold <kbd className="rounded bg-card-2 px-1.5">Space</kbd> (or touch) until green, release to start · {settings.stopKey === "any" ? "any key" : "Space"} stops
+              <span className="md:hidden">Touch and hold until green, release to start, tap to stop</span><span className="hidden md:inline">Hold <kbd className="rounded bg-card-2 px-1.5">Space</kbd> (or touch) until green, release to start · {settings.stopKey === "any" ? "any key" : "Space"} stops</span>
             </div>
           )}
         </div>

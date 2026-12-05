@@ -28,7 +28,7 @@ export function CubeLab() {
   const stickering = custom ? "full" : STICKER[c.stage] ?? "full";
 
   return (
-    <div className="mx-auto grid max-w-6xl grid-cols-[1fr_340px] gap-6">
+    <div className="mx-auto grid max-w-6xl gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
       <AlgPlayer key={`${caseId}|${alg}|${setup}`} alg={alg} setup={setup} stickering={stickering} speed={speed} stage={custom ? undefined : c.stage} />
       <aside className="flex flex-col gap-4">
         <select value={caseId} onChange={(e) => { setCaseId(e.target.value); setAlgIdx(0); }} className="rounded-lg border border-line bg-card-2 p-2" aria-label="Case">

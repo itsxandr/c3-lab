@@ -33,16 +33,16 @@ export default function Dashboard() {
       </header>
 
       {coach && !coach.profile && (
-        <Link href="/onboarding" data-testid="onboarding-banner" className="flex items-center justify-between rounded-2xl border border-lime-dim bg-card p-4 hover:border-lime">
+        <Link href="/onboarding" data-testid="onboarding-banner" className="flex flex-col gap-3 rounded-2xl border border-lime-dim bg-card p-4 sm:flex-row sm:items-center sm:justify-between hover:border-lime">
           <div>
             <div className="font-medium">Set up your training (2 minutes)</div>
             <div className="text-sm text-muted">Tell us your goal, time and the algorithms you know, so the plan starts where you are. Until then it uses beginner defaults.</div>
           </div>
-          <span className="rounded-xl bg-lime px-4 py-2 text-sm font-medium text-black">Start</span>
+          <span className="rounded-xl bg-lime px-4 py-2 text-center text-sm font-medium text-black">Start</span>
         </Link>
       )}
 
-      <div className="grid grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 gap-3 md:gap-4 xl:grid-cols-4">
         <Card><Stat label="Single PB" value={formatMs(pb)} /></Card>
         <Card><Stat label="Ao5" value={formatMs(averageOf(solves, 5))} /></Card>
         <Card><Stat label="Ao12" value={formatMs(ao12)} /></Card>
@@ -52,8 +52,8 @@ export default function Dashboard() {
         </Card>
       </div>
 
-      <div className="grid grid-cols-3 gap-4">
-        {coach ? <PlanCard coach={coach} /> : <Card title="Today's training" className="col-span-2"><p className="text-sm text-muted">Loading your plan…</p></Card>}
+      <div className="grid gap-4 lg:grid-cols-3">
+        {coach ? <PlanCard coach={coach} /> : <Card title="Today's training" className="lg:col-span-2"><p className="text-sm text-muted">Loading your plan…</p></Card>}
         <Card title="Recent solves">
           {solves.length === 0 && <p className="text-sm text-muted">No solves yet.</p>}
           <ul className="space-y-1">

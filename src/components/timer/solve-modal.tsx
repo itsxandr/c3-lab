@@ -22,7 +22,7 @@ export function SolveModal({ solve, index, onClose, precision }: { solve: SolveR
   const pen = (p: Penalty) => setPenalty(solve.id, p);
   return (
     <Modal open onClose={onClose} title={`Solve #${index + 1} · ${formatSolve(solve, precision)}`}>
-      <div className="grid grid-cols-[1fr_220px] gap-5">
+      <div className="grid gap-5 sm:grid-cols-[1fr_220px]">
         <div className="space-y-3 text-sm">
           <div className="text-muted">{new Date(solve.createdAt).toLocaleString()} · {solve.inputDevice} · {solve.scrambleSource === "case-setup" ? `training: ${caseName(solve.caseId) ?? "case"}` : solve.scrambleSource}</div>
           <p className="font-mono text-silver">{solve.scramble}</p>

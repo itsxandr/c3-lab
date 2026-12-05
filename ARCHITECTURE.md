@@ -32,3 +32,6 @@ Timer inputs are abstract `press / release / cancel` events, so a future Bluetoo
 
 ## Coach engine (Milestone 7)
 `src/engines/coach-engine`: `analytics.ts` (stage shares, weak cases, cross stats), `plan.ts` (`buildPlan`), `progress.ts` (Road to Sub-20, rank gates), `gamification.ts` (XP, levels, streaks, quests, achievements). All pure functions over plain data; `src/hooks/use-coach.ts` loads Dexie tables and calls them.
+
+## Responsive shell
+`components/nav.tsx` renders DesktopSidebar, TabletRail and PhoneNav; CSS breakpoints (md=768, xl=1280) pick one. `components/training/pll-arrows.tsx` overlays arrows on cubing's 2D-LL SVG (viewBox -16..272).

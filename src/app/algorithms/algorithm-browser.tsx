@@ -23,12 +23,12 @@ export function AlgorithmBrowser() {
             {s.label} · {s.cases.length}
           </button>
         ))}
-        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search name or moves…" className="ml-auto rounded-lg border border-line bg-card-2 px-3 py-1.5 text-sm" aria-label="Search algorithms" />
+        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search name or moves…" className="w-full rounded-lg border sm:ml-auto sm:w-auto border-line bg-card-2 px-3 py-1.5 text-sm" aria-label="Search algorithms" />
       </div>
       {groups.map((g) => (
         <section key={g} className="mb-8">
           {g && <h2 className="mb-3 text-xs font-medium uppercase tracking-widest text-muted">{g}</h2>}
-          <div className="grid grid-cols-2 gap-3 xl:grid-cols-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
             {cases.filter((c) => (c.group ?? "") === g).map((c) => {
               const u = byId.get(c.id);
               const alg = u?.preferredAlg ?? c.algs[0];
@@ -39,7 +39,7 @@ export function AlgorithmBrowser() {
                     <span className="text-[10px] uppercase tracking-wider text-lime-dim">{u && u.status !== "unlearned" ? u.status : c.verification}</span>
                   </div>
                   <div className="mt-2 flex items-center gap-3">
-                    <CaseThumb c={c} className="w-16 shrink-0" />
+                    <CaseThumb c={c} className="w-20 shrink-0" />
                     <div className="font-mono text-xs text-silver">{alg}</div>
                   </div>
                   {u?.notes && <div className="mt-1 truncate text-xs text-muted">{u.notes}</div>}

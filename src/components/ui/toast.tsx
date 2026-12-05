@@ -11,7 +11,7 @@ export function Toast() {
   }, [toast, showToast]);
   if (!toast) return null;
   return (
-    <div role="status" className="fixed bottom-6 left-1/2 z-50 flex -translate-x-1/2 items-center gap-4 rounded-xl border border-line bg-card-2 px-4 py-3 text-sm shadow-xl">
+    <div role="status" className="fixed bottom-20 left-1/2 z-50 flex w-[calc(100vw-2rem)] max-w-md -translate-x-1/2 md:bottom-6 md:w-auto items-center gap-4 rounded-xl border border-line bg-card-2 px-4 py-3 text-sm shadow-xl">
       {toast.text}
       {toast.action && (
         <button

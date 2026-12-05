@@ -132,7 +132,7 @@ export function ReviewSession({ items, onDone }: { items: QueueItem[]; onDone: (
             {result.detail && <p className="mt-1 text-sm text-muted">{result.detail}</p>}
             <div className="mt-3 text-sm">{label(c)}</div>
             <div className="font-mono text-sm text-silver">{c.algs[0]}</div>
-            <div className="mt-4 grid grid-cols-4 gap-2">
+            <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
               {GRADES.map((g, k) => (
                 <Button key={g} variant={g === suggested ? "primary" : "ghost"} onClick={() => grade(g)}>
                   {GRADE_LABELS[g]} <span className="text-[10px] opacity-60">{k + 1}</span>

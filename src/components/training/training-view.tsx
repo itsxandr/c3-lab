@@ -58,7 +58,7 @@ export function TrainingView() {
 
       {summary !== null && <div className="rounded-xl border border-lime-dim bg-card p-4 text-sm">Session complete: {summary} reviews recorded.</div>}
 
-      <section className="grid gap-4 md:grid-cols-4">
+      <section className="grid gap-3 grid-cols-2 md:grid-cols-4 md:gap-4">
         <StartCard title="Mixed review" desc="Everything due, shuffled" n={mixed.length} onStart={() => setSession(mixed)} primary />
         {SKILLS.map((s) => (
           <StartCard key={s} title={skillLabel(s)} desc={s === "recognition" ? "Name the case on sight" : s === "recall" ? "Type the algorithm" : "Time it on your cube"} n={counts[s]} onStart={() => setSession(queueFor([s]))} />
@@ -79,7 +79,7 @@ export function TrainingView() {
         const inSet = set.cases.filter((c) => learning.includes(c.id)).length;
         return (
           <section key={set.id} className="rounded-2xl border border-line bg-card p-5">
-            <div className="mb-3 flex items-center justify-between">
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h2 className="font-semibold">{set.label}</h2>
                 <p className="text-xs text-muted">{inSet}/{set.cases.length} learning</p>
@@ -89,23 +89,23 @@ export function TrainingView() {
                 {inSet > 0 && <Button onClick={() => setLearning(set.cases.map((c) => c.id), false)}>Stop learning set</Button>}
               </div>
             </div>
-            <table className="tabular w-full text-sm">
+            <div className="overflow-x-auto"><table className="tabular w-full text-sm">
               <thead className="text-xs text-muted">
                 <tr>
                   <th className="text-left font-normal">Case</th>
                   <th className="text-left font-normal">Status</th>
-                  {SKILLS.map((s) => <th key={s} className="text-right font-normal">{skillLabel(s)}</th>)}
+                  {SKILLS.map((s) => <th key={s} className="hidden text-right font-normal sm:table-cell">{skillLabel(s)}</th>)}
                   <th />
                 </tr>
               </thead>
               <tbody>
                 {set.cases.map((c) => (
                   <tr key={c.id} className="border-t border-line">
-                    <td className="py-1.5">{c.name}<span className="ml-2 text-xs text-muted">{c.group}</span></td>
+                    <td className="py-1.5">{c.name}<span className="ml-2 hidden text-xs text-muted sm:inline">{c.group}</span></td>
                     <td><StatusPill s={statusOf(c.id)} /></td>
                     {SKILLS.map((s) => {
                       const card = cards.find((x) => x.caseId === c.id && x.skill === s)?.card;
-                      return <td key={s} className="text-right text-muted">{card && card.reps > 0 ? `${Math.round(retrievability(card) * 100)}%` : "—"}</td>;
+                      return <td key={s} className="hidden text-right text-muted sm:table-cell">{card && card.reps > 0 ? `${Math.round(retrievability(card) * 100)}%` : "—"}</td>;
                     })}
                     <td className="text-right">
                       <button className="text-xs text-lime hover:underline" onClick={() => setGuided(c.id)}>guided</button>
@@ -114,7 +114,7 @@ export function TrainingView() {
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </table></div>
           </section>
         );
       })}
