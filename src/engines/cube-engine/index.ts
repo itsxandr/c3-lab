@@ -209,3 +209,30 @@ export function notationError(notation: string): string | null {
     return e instanceof Error ? e.message : "Invalid notation";
   }
 }
+
+const FR_EDGE = 8; // cubing edge index of FR
+const DFR_CORNER = 4; // cubing corner index of DFR
+
+/**
+ * Class of an F2L case for the FR slot, up to U-turns (AUF), or null when the cross or another
+ * slot is not intact (i.e. the state is not a single-slot F2L case). "solved" if the pair is home.
+ * Class string: `<corner position>:<twist>/<edge position>:<flip>` of the DFR corner and FR edge.
+ */
+export async function f2lPairClass(p: KPattern): Promise<string | null> {
+  const L = await getLayerInfo();
+  const n = normalizeOrientation(p);
+  const edgesOk = piecesHome(n, "EDGES", L.f2lEdges.filter((i) => i !== FR_EDGE));
+  const cornersOk = piecesHome(n, "CORNERS", L.f2lCorners.filter((i) => i !== DFR_CORNER));
+  if (!edgesOk || !cornersOk) return null;
+  const sigs: string[] = [];
+  for (const auf of ["", "U", "U2", "U'"]) {
+    const q = auf ? n.applyAlg(auf) : n;
+    const E = q.patternData.EDGES;
+    const C = q.patternData.CORNERS;
+    const ep = E.pieces.indexOf(FR_EDGE);
+    const cp = C.pieces.indexOf(DFR_CORNER);
+    sigs.push(`${cp}:${C.orientation[cp]}/${ep}:${E.orientation[ep]}`);
+  }
+  if (sigs[0] === `${DFR_CORNER}:0/${FR_EDGE}:0`) return "solved";
+  return sigs.sort()[0];
+}

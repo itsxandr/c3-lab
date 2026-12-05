@@ -2,7 +2,7 @@
  * Scramble engine. Competition-style scrambles are random-state; training scrambles set up a
  * specific case and are labelled "case-setup". Providers are swappable (TNoodle later).
  */
-import { ALL_CASES, PLL, TWO_LOOK_OLL, TWO_LOOK_PLL, type AlgorithmCase } from "@/data/algorithms";
+import { ALL_CASES, F2L, OLL, PLL, TWO_LOOK_OLL, TWO_LOOK_PLL, type AlgorithmCase } from "@/data/algorithms";
 import { invertAlg } from "@/engines/cube-engine";
 
 export type ScrambleSource = "cubing.js" | "tnoodle" | "case-setup" | "imported";
@@ -27,10 +27,12 @@ export interface ScrambleProvider {
 export const CUBING_VERSION = "0.66";
 
 // ---------- training modes ----------
-export type TrainingMode = "333" | "pll" | "2lk-oll" | "2lk-pll";
+export type TrainingMode = "333" | "pll" | "oll" | "f2l" | "2lk-oll" | "2lk-pll";
 export const TRAINING_MODES: { id: TrainingMode; label: string; cases: AlgorithmCase[] }[] = [
   { id: "333", label: "3x3 (random-state)", cases: [] },
   { id: "pll", label: "PLL training (21)", cases: PLL },
+  { id: "oll", label: "OLL training (57)", cases: OLL },
+  { id: "f2l", label: "F2L training (41, FR slot)", cases: F2L },
   { id: "2lk-oll", label: "2-Look OLL training (10)", cases: TWO_LOOK_OLL },
   { id: "2lk-pll", label: "2-Look PLL training (6)", cases: TWO_LOOK_PLL },
 ];

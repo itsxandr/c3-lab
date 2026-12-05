@@ -23,3 +23,15 @@ test("3D Lab: step through notation, shortcuts, custom alg", async ({ page }) =>
   await page.getByLabel("Algorithm").fill("R U (");
   await expect(page.getByText(/Invalid notation/)).toBeVisible();
 });
+
+test("Algorithms: full sets are listed and open in the 3D Lab", async ({ page }) => {
+  await page.goto("/algorithms");
+  await expect(page.getByTestId("set-oll")).toContainText("57");
+  await expect(page.getByTestId("set-f2l")).toContainText("41");
+  await page.getByTestId("set-oll").click();
+  await expect(page.getByTestId("alg-card")).toHaveCount(57);
+  await page.getByLabel("Search algorithms").fill("OLL 21");
+  await page.getByTestId("alg-card").first().click();
+  await expect(page).toHaveURL(/cube-lab\?case=oll-21/);
+  await expect(page.getByTestId("move").first()).toBeVisible();
+});

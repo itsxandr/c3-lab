@@ -4,7 +4,7 @@ import { caseSignatureModAUF, invertAlg, patternFrom } from "@/engines/cube-engi
 import { ALL_CASES } from "@/data/algorithms";
 
 describe("case scrambles", () => {
-  it.each(["pll-t", "pll-ua", "2oll-sune", "2oll-dot", "pll-gc"])("%s scramble reproduces the case using face turns only", async (id) => {
+  it.each(["pll-t", "pll-ua", "2oll-sune", "2oll-dot", "pll-gc", "oll-1", "oll-21", "oll-57", "f2l-1", "f2l-24", "f2l-41"])("%s scramble reproduces the case using face turns only", async (id) => {
     const c = ALL_CASES.find((x) => x.id === id)!;
     const { scramble } = await caseScramble(id);
     expect(scramble).toMatch(/^([URFDLB]['2]?\s?)+$/);

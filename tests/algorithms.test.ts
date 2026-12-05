@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { Alg } from "cubing/alg";
 import { ALL_CASES, AlgorithmCase, PLL, TWO_LOOK_OLL, TWO_LOOK_PLL } from "@/data/algorithms";
+import { checkCaseAlg, goalForCase } from "@/engines/cube-engine/case-check";
 import {
   caseSignatureModAUF,
   invertAlg,
@@ -44,12 +45,15 @@ describe("algorithm data", () => {
 describe.each(ALL_CASES.flatMap((c) => c.algs.map((alg, i) => ({ c, alg, i }))))(
   "$c.id alg #$i",
   ({ c, alg }) => {
-    it("keeps F2L intact", async () => {
+    it("keeps F2L intact (last-layer algorithms)", async () => {
+      if (c.stage === "f2l") return; // F2L algs solve a slot; covered in tests/f2l.test.ts
       expect(await isF2LSolved(await patternFrom(alg))).toBe(true);
     });
-    it("solves its case (setup -> alg) modulo AUF", async () => {
+    it("reaches its goal (setup -> alg) allowing a pre-AUF", async () => {
       const setup = c.setup ?? invertAlg(c.algs[0]);
-      expect(await solvesWithAUF(setup, alg)).toBe(true);
+      const goal = goalForCase(c.stage, c.group);
+      if (goal === "solve") expect(await solvesWithAUF(setup, alg)).toBe(true);
+      else expect((await checkCaseAlg(setup, alg, goal)).ok).toBe(true);
     });
   },
 );

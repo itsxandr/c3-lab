@@ -2,6 +2,9 @@
 
 `pnpm test` runs Vitest (Node):
 - `cube-engine.test.ts` — identities, inverses, rotations, AUF, F2L/cross detection.
+- `oll.test.ts` — 57 OLLs keep F2L, orient the whole last layer, and are 57 distinct orientation cases mod AUF.
+- `f2l.test.ts` — 41 F2L cases: each case is single-slot (cross + other slots intact), the 41 pair classes are distinct, and every alg solves its case. Classes come from `f2lPairClass` in the cube engine.
+- `cube-lab.test.ts` — notation leaves, stepping lands on the same state as the whole alg for every case, notation validation.
 - `algorithms.test.ts` — every alg keeps F2L, solves its case (pre/post AUF allowed), PLLs preserve orientation and match their cycle type, all 21 PLLs distinct, alternatives solve the same case, 2-look cases have the expected orientation/permutation profile.
 - `timer-engine.test.ts` — state machine, inspection penalties, Ao5/Ao12/DNF rules, formatting.
 - `scramble.test.ts` — random-state scramble generation.

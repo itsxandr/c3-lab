@@ -18,8 +18,8 @@ test("learn a set and run a mixed review across all three skills", async ({ page
       await page.keyboard.press("1");
     } else if (skill.startsWith("recall")) {
       const prompt = await page.getByText(/Type the algorithm for/).textContent();
-      const name = prompt!.match(/2-look PLL · (.+?) \(/)![1];
-      const c = TWO_LOOK_PLL.find((x) => x.name === name)!;
+      // Case names can contain parentheses, so match by containment and take the longest name.
+      const c = [...TWO_LOOK_PLL].sort((a, b) => b.name.length - a.name.length).find((x) => prompt!.includes(`2-look PLL · ${x.name}`))!;
       await page.getByPlaceholder("R U R' U' …").fill(c.algs[0]);
       await page.getByRole("button", { name: "Check" }).click();
       await expect(page.getByText("Correct", { exact: false }).first()).toBeVisible();
