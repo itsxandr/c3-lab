@@ -5,16 +5,10 @@ import { Card, Stat } from "@/components/ui/card";
 import { averageOf, bestSingle, formatMs, formatSolve } from "@/engines/timer-engine";
 import { db, sessionSolves } from "@/lib/database";
 import { useSettings } from "@/stores/settings";
+import { PlanCard } from "@/components/coach/plan-card";
+import { useCoach } from "@/hooks/use-coach";
 
 const GOAL_MS = 20000;
-const PLAN = [
-  { what: "Cross practice", min: 5, why: "Plan all four cross edges in inspection before turning." },
-  { what: "F2L fundamentals", min: 10, why: "Pair and insert corner-edge pairs; no rotations." },
-  { what: "2-Look OLL", min: 5, why: "Learn and recognise your next OLL case." },
-  { what: "2-Look PLL", min: 5, why: "Recognition and recall drills." },
-  { what: "Timed solves", min: 10, why: "Apply it in full solves." },
-];
-
 export default function Dashboard() {
   const sessionId = useSettings((s) => s.currentSessionId);
   const solves =
@@ -22,6 +16,7 @@ export default function Dashboard() {
       const sid = sessionId && (await db().sessions.get(sessionId)) ? sessionId : (await db().sessions.orderBy("createdAt").first())?.id;
       return sid ? sessionSolves(sid) : [];
     }, [sessionId]) ?? [];
+  const coach = useCoach();
   const pb = bestSingle(solves);
   const ao12 = averageOf(solves, 12);
   const ref = ao12 && Number.isFinite(ao12) ? ao12 : pb;
@@ -31,7 +26,7 @@ export default function Dashboard() {
     <div className="mx-auto max-w-6xl flex flex-col gap-6">
       <header className="flex items-end justify-between">
         <div>
-          <div className="text-sm text-muted">Rank 1 · CFOP Foundations</div>
+          <div className="text-sm text-muted">{coach ? `Rank ${coach.rank.rank} · ${coach.rank.name} · Level ${coach.level.level} · ${coach.streak.current}-day streak` : "Rank 1 · CFOP Foundations"}</div>
           <h1 className="text-3xl font-semibold tracking-tight">Road to sub-20</h1>
         </div>
         <Link href="/timer" className="rounded-xl bg-lime px-5 py-2.5 font-medium text-black hover:bg-lime-dim">Start solving</Link>
@@ -48,20 +43,7 @@ export default function Dashboard() {
       </div>
 
       <div className="grid grid-cols-3 gap-4">
-        <Card title="Today's training · 35 min" className="col-span-2">
-          <ul className="divide-y divide-line">
-            {PLAN.map((p) => (
-              <li key={p.what} className="flex items-center justify-between py-3">
-                <div>
-                  <div className="font-medium">{p.what}</div>
-                  <div className="text-sm text-muted">{p.why}</div>
-                </div>
-                <span className="tabular text-silver">{p.min} min</span>
-              </li>
-            ))}
-          </ul>
-          <p className="mt-3 text-xs text-muted">Static starter plan. The adaptive plan generator is specified in docs/specs/todays-training-plan.md.</p>
-        </Card>
+        {coach ? <PlanCard coach={coach} /> : <Card title="Today's training" className="col-span-2"><p className="text-sm text-muted">Loading your plan…</p></Card>}
         <Card title="Recent solves">
           {solves.length === 0 && <p className="text-sm text-muted">No solves yet.</p>}
           <ul className="space-y-1">

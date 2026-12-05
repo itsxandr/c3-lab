@@ -15,3 +15,7 @@ Canonical algorithm definitions live in `src/data/algorithms` (versioned in git)
 Planned (Supabase/Postgres mirror): users, algorithms, algorithm_variants, user_algorithms, algorithm_reviews, training_sessions, solves, scrambles, achievements, user_stats, goals.
 
 Settings (incl. key bindings, current session, training mode) live in localStorage (`c3lab.settings`, zustand persist); the random-state scramble queue in `c3lab.scrambleQueue`.
+
+
+## v4 (Milestone 7)
+`dailyPlans` (key `date`, local day): `{ date, minutes, completed: string[], updatedAt }`. The plan itself is derived from the other tables on every load; only the chosen length and completed item ids are stored. XP, level, streak, quests and achievements are derived too (nothing to drift).

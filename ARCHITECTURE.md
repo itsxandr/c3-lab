@@ -28,3 +28,7 @@ docs/specs/            Feature specs
 Data flow: UI → engines (pure) → Dexie. Supabase sync (later) diffs on `updatedAt`. The 3D view only renders; correctness is decided by the cube engine and its tests.
 
 Timer inputs are abstract `press / release / cancel` events, so a future Bluetooth smart timer adapter plugs in without changing the engine.
+
+
+## Coach engine (Milestone 7)
+`src/engines/coach-engine`: `analytics.ts` (stage shares, weak cases, cross stats), `plan.ts` (`buildPlan`), `progress.ts` (Road to Sub-20, rank gates), `gamification.ts` (XP, levels, streaks, quests, achievements). All pure functions over plain data; `src/hooks/use-coach.ts` loads Dexie tables and calls them.

@@ -71,11 +71,15 @@ export interface CrossAttemptRow {
   createdAt: number;
 }
 
+/** One row per local day: which plan items were completed and the chosen time budget. */
+export interface DailyPlanRow { date: string; minutes: number; completed: string[]; updatedAt: number }
+
 export interface LessonProgressRow { lessonId: string; completedAt: number }
 
 export class CubeLabDB extends Dexie {
   crossAttempts!: EntityTable<CrossAttemptRow, "id">;
   lessonProgress!: EntityTable<LessonProgressRow, "lessonId">;
+  dailyPlans!: EntityTable<DailyPlanRow, "date">;
   sessions!: EntityTable<SessionRow, "id">;
   solves!: EntityTable<SolveRow, "id">;
   userAlgorithms!: EntityTable<UserAlgorithmRow, "caseId">;
@@ -97,6 +101,9 @@ export class CubeLabDB extends Dexie {
     this.version(3).stores({
       crossAttempts: "id, createdAt, mode",
       lessonProgress: "lessonId",
+    });
+    this.version(4).stores({
+      dailyPlans: "date",
     });
   }
 }
@@ -243,4 +250,18 @@ export async function setPreferredAlg(caseId: string, alg: string | undefined, d
 export async function setNotes(caseId: string, notes: string, d = db()) {
   const cur = await d.userAlgorithms.get(caseId);
   await d.userAlgorithms.put({ ...(cur ?? { caseId, status: "unlearned" as const }), caseId, notes: notes || undefined, updatedAt: Date.now() });
+}
+
+/** Toggle a plan item as completed for a day (completed items earn XP; skipped ones do not). */
+export async function togglePlanItem(date: string, itemId: string, minutes: number, d = db()) {
+  const cur = await d.dailyPlans.get(date);
+  const completed = new Set(cur?.completed ?? []);
+  if (completed.has(itemId)) completed.delete(itemId);
+  else completed.add(itemId);
+  await d.dailyPlans.put({ date, minutes: cur?.minutes ?? minutes, completed: [...completed], updatedAt: Date.now() });
+}
+
+export async function setPlanMinutes(date: string, minutes: number, d = db()) {
+  const cur = await d.dailyPlans.get(date);
+  await d.dailyPlans.put({ date, minutes, completed: cur?.completed ?? [], updatedAt: Date.now() });
 }
