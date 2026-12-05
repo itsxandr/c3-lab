@@ -11,7 +11,7 @@ create table if not exists public.user_data (
 
 create index if not exists user_data_user_updated on public.user_data (user_id, updated_at);
 
-create or replace function public.user_data_touch() returns trigger language plpgsql as $$
+create or replace function public.user_data_touch() returns trigger language plpgsql set search_path = '' as $$
 begin
   new.updated_at := clock_timestamp();
   return new;
@@ -23,7 +23,10 @@ create trigger user_data_touch before insert or update on public.user_data
 
 alter table public.user_data enable row level security;
 
-create policy "own rows: read" on public.user_data for select using (user_id = auth.uid());
-create policy "own rows: insert" on public.user_data for insert with check (user_id = auth.uid());
-create policy "own rows: update" on public.user_data for update using (user_id = auth.uid()) with check (user_id = auth.uid());
-create policy "own rows: delete" on public.user_data for delete using (user_id = auth.uid());
+create policy "own rows: read" on public.user_data for select to authenticated using (user_id = (select auth.uid()));
+create policy "own rows: insert" on public.user_data for insert to authenticated with check (user_id = (select auth.uid()));
+create policy "own rows: update" on public.user_data for update to authenticated using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()));
+create policy "own rows: delete" on public.user_data for delete to authenticated using (user_id = (select auth.uid()));
+
+grant select, insert, update, delete on public.user_data to authenticated;
+revoke all on public.user_data from anon;
