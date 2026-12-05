@@ -5,7 +5,7 @@
  */
 import { useEffect, useRef, useState } from "react";
 import type { TwistyPlayer } from "cubing/twisty";
-import { BOTTOM_ROTATION, maskForBottom, withBottom } from "@/engines/cube-engine/orientation";
+import { DEFAULT_CAMERA, BOTTOM_ROTATION, maskForBottom, withBottom } from "@/engines/cube-engine/orientation";
 import { useSettings } from "@/stores/settings";
 
 export interface TwistyProps {
@@ -49,6 +49,9 @@ export function Twisty({ alg, setup = "", stickering = "full", tempoScale = 1, c
       });
       p.style.width = "100%";
       p.style.height = "100%";
+      p.cameraLatitude = DEFAULT_CAMERA.latitude;
+      p.cameraLongitude = DEFAULT_CAMERA.longitude;
+      p.cameraDistance = DEFAULT_CAMERA.distance;
       host.current.replaceChildren(p);
       playerRef.current = p;
       setReady(true);

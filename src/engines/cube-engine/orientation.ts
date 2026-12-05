@@ -46,3 +46,36 @@ export async function maskForBottom(stickering: string, bottom: BottomColor): Pr
   }
   return { ...mask, orbits };
 }
+
+export const CUBE_COLORS = { white: "#ffffff", yellow: "#ffd500", green: "#009b48", blue: "#0046ad", red: "#b71234", orange: "#ff5800" } as const;
+export type CubeColor = keyof typeof CUBE_COLORS;
+
+/**
+ * The colour on each face when the cube is held in the standard viewing position (U up, F toward you,
+ * R on your right) for the chosen bottom colour. Algorithms are written for this position.
+ */
+export function viewerFaces(bottom: BottomColor): { U: CubeColor; D: CubeColor; F: CubeColor; B: CubeColor; R: CubeColor; L: CubeColor } {
+  // cubing default: white top, yellow bottom, green front, blue back, red right, orange left; x2 swaps U/D and F/B
+  return bottom === "white"
+    ? { U: "yellow", D: "white", F: "blue", B: "green", R: "red", L: "orange" }
+    : { U: "white", D: "yellow", F: "green", B: "blue", R: "red", L: "orange" };
+}
+
+/** Where to look for a stage of the solve, in words. */
+export function lookAtHint(stage: string | undefined): string {
+  switch (stage) {
+    case "f2l":
+      return "Front-right slot: the corner and edge between the front and right faces.";
+    case "oll":
+    case "2lk-oll":
+      return "Top layer: match the top-face pattern, with the first two layers solved underneath.";
+    case "pll":
+    case "2lk-pll":
+      return "Top layer: the side stickers (headlights, bars) decide the case. Front is the face toward you.";
+    default:
+      return "Hold the cube so the front face is toward you.";
+  }
+}
+
+/** Camera the player starts with, and returns to on "Reset view". */
+export const DEFAULT_CAMERA = { latitude: 35, longitude: 30, distance: 6 } as const;

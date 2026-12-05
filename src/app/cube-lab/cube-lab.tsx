@@ -29,7 +29,7 @@ export function CubeLab() {
 
   return (
     <div className="mx-auto grid max-w-6xl grid-cols-[1fr_340px] gap-6">
-      <AlgPlayer key={`${caseId}|${alg}|${setup}`} alg={alg} setup={setup} stickering={stickering} speed={speed} />
+      <AlgPlayer key={`${caseId}|${alg}|${setup}`} alg={alg} setup={setup} stickering={stickering} speed={speed} stage={custom ? undefined : c.stage} />
       <aside className="flex flex-col gap-4">
         <select value={caseId} onChange={(e) => { setCaseId(e.target.value); setAlgIdx(0); }} className="rounded-lg border border-line bg-card-2 p-2" aria-label="Case">
           <option value={CUSTOM}>Custom algorithm…</option>

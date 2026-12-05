@@ -50,3 +50,17 @@ test("3D Lab: bottom colour switch keeps working and persists", async ({ page })
   await page.getByTestId("bottom-white").click();
   await expect(page.getByTestId("bottom-white")).toHaveAttribute("aria-pressed", "true");
 });
+
+test("3D Lab: shows which faces to look at and resets the camera", async ({ page }) => {
+  await page.goto("/cube-lab?case=f2l-3");
+  await expect(page.getByTestId("view-guide")).toContainText("Front-right slot");
+  await expect(page.getByTestId("face-U")).toContainText("yellow"); // white on the bottom by default
+  await expect(page.getByTestId("face-F")).toContainText("blue");
+  await page.getByTestId("bottom-yellow").click();
+  await expect(page.getByTestId("face-U")).toContainText("white");
+  await expect(page.getByTestId("face-F")).toContainText("green");
+  await page.getByLabel("Case").selectOption("pll-t");
+  await expect(page.getByTestId("view-guide")).toContainText("Top layer");
+  await expect(page.getByTestId("reset-view")).toBeVisible();
+  await page.getByTestId("reset-view").click();
+});

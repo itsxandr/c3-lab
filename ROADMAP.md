@@ -10,3 +10,5 @@
 Later: Bluetooth smart timer & smart cube, TNoodle, competition mode.
 
 **Onboarding** — ✅ /onboarding (banner on the dashboard until done, redo from Settings): goal, current average, cross/F2L level, which algorithms you know, then a typed test of up to 5 of them checked on cube state. Proved cases start memorized (seeded FSRS cards), the rest as learning; the plan, rank gates and Road to <goal> use the profile until 12 real solves exist.
+
+**View guide + bottom colour** — ✅ 3D Lab shows where to look (F2L: front-right slot; OLL/PLL: top layer) and the top/front/right colours for the chosen bottom colour, with a Reset view button (camera default 35°/30°/6). Bottom colour (white/yellow) is a Settings option that turns every case, lesson and algorithm view; scramble previews are turned after the scramble, like at the table.

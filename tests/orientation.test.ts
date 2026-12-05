@@ -38,3 +38,21 @@ describe("bottom colour", () => {
     expect(await isF2LSolved(b)).toBe(true);
   });
 });
+
+import { lookAtHint, viewerFaces } from "@/engines/cube-engine/orientation";
+describe("viewing position", () => {
+  it("matches what the 3D cube shows for each bottom colour", async () => {
+    expect(viewerFaces("yellow")).toMatchObject({ U: "white", D: "yellow", F: "green", R: "red" });
+    expect(viewerFaces("white")).toMatchObject({ U: "yellow", D: "white", F: "blue", R: "red" });
+    // derive from the cube model itself: after x2, the face now in front was the back one
+    const k = await getKPuzzle();
+    const centers = k.defaultPattern().applyAlg("x2").patternData.CENTERS.pieces;
+    // centers order U L F R B D; position F(2) now holds the piece that was at B(4); U(0) holds old D(5)
+    expect(centers[2]).toBe(4);
+    expect(centers[0]).toBe(5);
+  });
+  it("says where to look per stage", () => {
+    expect(lookAtHint("f2l")).toMatch(/front-right/i);
+    expect(lookAtHint("pll")).toMatch(/top layer/i);
+  });
+});

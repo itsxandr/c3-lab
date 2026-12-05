@@ -7,15 +7,21 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { TwistyPlayer } from "cubing/twisty";
 import { Twisty } from "./twisty";
 import { algLeaves } from "@/engines/cube-engine";
+import { CUBE_COLORS, DEFAULT_CAMERA, lookAtHint, viewerFaces } from "@/engines/cube-engine/orientation";
+import { useSettings } from "@/stores/settings";
 
 interface Props {
   alg: string;
   setup?: string;
   stickering?: string;
   speed?: number;
+  /** stage of the case (f2l, oll, pll …): drives the "where to look" hint */
+  stage?: string;
 }
 
-export function AlgPlayer({ alg, setup = "", stickering = "full", speed = 1 }: Props) {
+export function AlgPlayer({ alg, setup = "", stickering = "full", speed = 1, stage }: Props) {
+  const bottom = useSettings((st) => st.bottomColor);
+  const faces = viewerFaces(bottom);
   const playerRef = useRef<TwistyPlayer | null>(null);
   const [ready, setReady] = useState(false);
   const [index, setIndex] = useState(0);
@@ -60,6 +66,14 @@ export function AlgPlayer({ alg, setup = "", stickering = "full", speed = 1 }: P
     p.experimentalModel.timestampRequest.set((ix.indexToMoveStartTimestamp(last) + ix.moveDuration(last)) as never);
   }, [leaves.length]);
 
+  const resetView = useCallback(() => {
+    const p = playerRef.current;
+    if (!p) return;
+    p.cameraLatitude = DEFAULT_CAMERA.latitude;
+    p.cameraLongitude = DEFAULT_CAMERA.longitude;
+    p.cameraDistance = DEFAULT_CAMERA.distance;
+  }, []);
+
   const step = useCallback((d: number) => jump(index + d), [jump, index]);
 
   useEffect(() => {
@@ -79,8 +93,20 @@ export function AlgPlayer({ alg, setup = "", stickering = "full", speed = 1 }: P
 
   return (
     <div className="flex flex-col gap-3">
-      <div className="aspect-square max-h-[60vh] rounded-2xl border border-line bg-card">
+      <div className="relative aspect-square max-h-[60vh] rounded-2xl border border-line bg-card">
         <Twisty alg={alg} setup={setup} stickering={stickering} tempoScale={speed} controls={false} onPlayer={onPlayer} className="h-full w-full" />
+        <div className="pointer-events-none absolute bottom-3 left-3 max-w-[62%] rounded-xl border border-line bg-bg/80 px-3 py-2 text-xs backdrop-blur" data-testid="view-guide">
+          <div className="mb-1 font-medium text-silver">Look at: {lookAtHint(stage)}</div>
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-muted">
+            {(["U", "F", "R"] as const).map((f) => (
+              <span key={f} className="flex items-center gap-1" data-testid={`face-${f}`}>
+                <span className="h-2.5 w-2.5 rounded-sm border border-black/40" style={{ background: CUBE_COLORS[faces[f]] }} />
+                {f === "U" ? "Top" : f === "F" ? "Front" : "Right"}: {faces[f]}
+              </span>
+            ))}
+          </div>
+        </div>
+        <button onClick={resetView} data-testid="reset-view" className="absolute bottom-3 right-3 rounded-lg border border-line bg-bg/80 px-3 py-1.5 text-xs text-silver hover:border-lime-dim">Reset view</button>
       </div>
       <div className="flex items-center gap-2" data-testid="player-controls">
         <button onClick={() => playerRef.current?.jumpToStart({ flash: false })} className="rounded-lg border border-line px-3 py-1.5 text-sm" aria-label="Start">⏮</button>
