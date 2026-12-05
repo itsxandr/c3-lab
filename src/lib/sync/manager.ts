@@ -5,6 +5,7 @@ import { accountsConfigured, getSupabase } from "@/lib/supabase/client";
 import { queueAllLocal, syncOnce, wipeLocal, type Cursor } from "./engine";
 import { supabaseRemote } from "./remote";
 import { create } from "zustand";
+import { DEFAULT_SETTINGS, useSettings, type Settings } from "@/stores/settings";
 
 const OWNER_KEY = "c3-owner";
 const cursorKey = (uid: string) => `c3-sync-cursor:${uid}`;
@@ -36,7 +37,8 @@ export function syncNow(): Promise<void> {
   useAuth.setState({ syncing: true });
   running = (async () => {
     try {
-      await syncOnce(d, supabaseRemote(sb), cursor);
+      const { merged } = await syncOnce(d, supabaseRemote(sb), cursor);
+      await afterSync(merged);
       useAuth.setState({ lastSyncedAt: Date.now(), error: null });
     } catch (e) {
       useAuth.setState({ error: e instanceof Error ? e.message : "Sync failed" });
@@ -46,6 +48,35 @@ export function syncNow(): Promise<void> {
     }
   })();
   return running;
+}
+
+// --- settings travel with the account (everything except which session this device has open) ---
+type SyncedSettings = Omit<Settings, "currentSessionId">;
+function pickSettings(s: Settings): SyncedSettings {
+  const out = {} as Record<string, unknown>;
+  for (const k of Object.keys(DEFAULT_SETTINGS) as (keyof Settings)[]) if (k !== "currentSessionId") out[k] = s[k];
+  return out as SyncedSettings;
+}
+const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+
+/** Save the current settings for the account (only when they really changed). */
+async function storeSettings(force = false) {
+  const d = db();
+  const value = pickSettings(useSettings.getState());
+  const row = await d.prefs.get("settings");
+  if (!row && !force && same(value, pickSettings(DEFAULT_SETTINGS))) return; // nothing personal yet
+  if (row && same(row.value, value)) return;
+  await d.prefs.put({ key: "settings", value, updatedAt: Date.now() });
+}
+
+async function afterSync(merged: Map<string, string>) {
+  const s = useSettings.getState();
+  // the open session was folded into another one: follow it
+  if (s.currentSessionId && merged.has(s.currentSessionId)) s.set({ currentSessionId: merged.get(s.currentSessionId)! });
+  // settings from another device
+  const row = await db().prefs.get("settings");
+  if (row && !same(row.value, pickSettings(useSettings.getState()))) useSettings.getState().set(row.value as Partial<Settings>);
+  else if (!row) await storeSettings();
 }
 
 /** First contact between this browser's data and an account. */
@@ -85,6 +116,12 @@ export function startAccounts() {
     if (event === "PASSWORD_RECOVERY") useAuth.setState({ recovery: true });
     if (event === "SIGNED_OUT") useAuth.setState({ user: null });
     else if (event === "SIGNED_IN" || event === "USER_UPDATED") void setUser(session?.user ?? null);
+  });
+  let settingsTimer: ReturnType<typeof setTimeout> | undefined;
+  useSettings.subscribe((now, prev) => {
+    if (!useAuth.getState().user || same(pickSettings(now), pickSettings(prev))) return;
+    clearTimeout(settingsTimer);
+    settingsTimer = setTimeout(() => void storeSettings(true), 500);
   });
   window.addEventListener("c3-dirty", later);
   window.addEventListener("online", () => void syncNow());

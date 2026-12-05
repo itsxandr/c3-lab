@@ -85,9 +85,55 @@ export async function pullChanges(d: CubeLabDB, remote: Remote, cursor: Cursor):
   return applied;
 }
 
-/** One full round: upload local changes, then download everyone else's. */
+/**
+ * Each device creates its own default "Main 3x3" session before it ever sees the account, so after
+ * syncing there can be several sessions with the same name. Fold them into the oldest one: its solves
+ * move over and the duplicates are deleted everywhere. Deterministic, so two devices agree.
+ * Returns a map of removed session id -> kept id.
+ */
+export async function mergeDuplicateSessions(d: CubeLabDB): Promise<Map<string, string>> {
+  const sessions = await d.sessions.toArray();
+  const groups = new Map<string, typeof sessions>();
+  for (const s of sessions) {
+    const k = s.name.trim().toLowerCase();
+    groups.set(k, [...(groups.get(k) ?? []), s]);
+  }
+  const moved = new Map<string, string>();
+  for (const g of groups.values()) {
+    if (g.length < 2) continue;
+    g.sort((a, b) => a.createdAt - b.createdAt || (a.id < b.id ? -1 : 1));
+    const keep = g[0];
+    for (const dup of g.slice(1)) {
+      await d.transaction("rw", d.sessions, d.solves, async () => {
+        const now = Date.now();
+        const solves = await d.solves.where("sessionId").equals(dup.id).toArray();
+        await d.solves.bulkPut(solves.map((s) => ({ ...s, sessionId: keep.id, updatedAt: now })));
+        await d.sessions.delete(dup.id);
+      });
+      moved.set(dup.id, keep.id);
+    }
+  }
+  return moved;
+}
+
+/** One full round: upload local changes, download everyone else's, tidy duplicates, upload the tidy-up. */
 export async function syncOnce(d: CubeLabDB, remote: Remote, cursor: Cursor) {
-  const pushed = await pushPending(d, remote);
+  let pushed = await pushPending(d, remote);
   const pulled = await pullChanges(d, remote, cursor);
-  return { pushed, pulled };
+  const merged = await mergeDuplicateSessions(d);
+  if (merged.size) {
+    await new Promise((r) => setTimeout(r, 0)); // let the change hooks queue the merge
+    await waitForQueue(d);
+    pushed += await pushPending(d, remote);
+  }
+  return { pushed, pulled, merged };
+}
+
+/** markDirty writes the queue outside the caller's transaction; wait until those writes land. */
+async function waitForQueue(d: CubeLabDB) {
+  for (let i = 0; i < 20; i++) {
+    const before = await d.syncQueue.count();
+    await new Promise((r) => setTimeout(r, 10));
+    if ((await d.syncQueue.count()) === before) return;
+  }
 }

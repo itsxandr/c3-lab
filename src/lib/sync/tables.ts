@@ -9,5 +9,6 @@ export const SYNCED_TABLES = {
   lessonProgress: "lessonId",
   dailyPlans: "date",
   profile: "id",
+  prefs: "key",
 } as const;
 export type SyncedTable = keyof typeof SYNCED_TABLES;

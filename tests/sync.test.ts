@@ -92,6 +92,35 @@ describe("account sync", () => {
     expect((await a.sessions.get(s.id))?.name).toBe("From B");
   });
 
+  it("two devices with their own default session end up with one session holding every solve", async () => {
+    const a = fresh();
+    const b = fresh();
+    const { remote, rows } = fakeRemote();
+    const ca = cursor();
+    const cb = cursor();
+    const sa = await createSession("Main 3x3", a);
+    await a.solves.bulkAdd(Array.from({ length: 20 }, () => solve(sa.id)));
+    await new Promise((r) => setTimeout(r, 5));
+    const sb = await createSession("Main 3x3", b);
+    await b.solves.bulkAdd(Array.from({ length: 4 }, () => solve(sb.id)));
+    await syncOnce(a, remote, ca);
+    const r = await syncOnce(b, remote, cb);
+    expect(r.merged.get(sb.id)).toBe(sa.id);
+    await syncOnce(a, remote, ca);
+    for (const d of [a, b]) {
+      expect(await d.sessions.count()).toBe(1);
+      expect(await d.solves.where("sessionId").equals(sa.id).count()).toBe(24);
+    }
+    expect([...rows.values()].filter((x) => x.kind === "sessions" && !x.deleted).length).toBe(1);
+  });
+
+  it("does not create two sessions with the same name on one device", async () => {
+    const d = fresh();
+    await createSession("Main 3x3", d);
+    const s2 = await createSession("Main 3x3", d);
+    expect(s2.name).toBe("Main 3x3 (2)");
+  });
+
   it("wipes local data when a different account takes over", async () => {
     const d = fresh();
     const s = await createSession("Mine", d);

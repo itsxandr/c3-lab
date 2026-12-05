@@ -82,7 +82,11 @@ export interface LessonProgressRow { lessonId: string; completedAt: number }
 /** A local change that still has to reach the account (see lib/sync). */
 export interface SyncQueueRow { key: string; table: string; pk: string; op: "put" | "delete"; at: number }
 
+/** Synced key/value preferences (e.g. key "settings" = timer and view settings). */
+export interface PrefRow { key: string; value: unknown; updatedAt: number }
+
 export class CubeLabDB extends Dexie {
+  prefs!: EntityTable<PrefRow, "key">;
   syncQueue!: EntityTable<SyncQueueRow, "key">;
   /** true while remote changes are written locally, so they are not queued for upload again */
   applyingRemote = false;
@@ -120,6 +124,9 @@ export class CubeLabDB extends Dexie {
     });
     this.version(6).stores({
       syncQueue: "key, table",
+    });
+    this.version(7).stores({
+      prefs: "key",
     });
     // Track every change to the synced tables so they can be uploaded to the signed-in account.
     for (const [name, pk] of Object.entries(SYNCED_TABLES)) {
@@ -165,7 +172,11 @@ export async function ensureDefaultSession(d = db()): Promise<SessionRow> {
 
 export async function createSession(name: string, d = db()): Promise<SessionRow> {
   const now = Date.now();
-  const s: SessionRow = { id: newId(), name: name.trim() || "Session", event: "333", createdAt: now, updatedAt: now };
+  const base = name.trim() || "Session";
+  const taken = new Set((await d.sessions.toArray()).map((x) => x.name.trim().toLowerCase()));
+  let unique = base;
+  for (let i = 2; taken.has(unique.toLowerCase()); i++) unique = `${base} (${i})`;
+  const s: SessionRow = { id: newId(), name: unique, event: "333", createdAt: now, updatedAt: now };
   await d.sessions.add(s);
   return s;
 }

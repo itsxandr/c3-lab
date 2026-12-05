@@ -29,3 +29,7 @@ Data generators: `pnpm gen:data` regenerates search-based datasets (cross insert
 ## Arrows and layouts
 - `tests/arrows.test.ts`: cycle shapes (T, H, U, A), textbook T-perm geometry, every PLL/2-look PLL case has arrows.
 - `e2e/responsive.spec.ts`: no sideways scrolling on every route at phone, iPad portrait/landscape and desktop; correct nav per size; arrows present on PLL pictures only.
+
+## Account sync
+- `tests/sync.test.ts`: queue/push/pull, edits, deletes, conflicts, first sign-in migration, merging per-device default sessions, unique session names.
+- `e2e/sync.spec.ts`: two browser contexts on one account against an in-memory fake Supabase (request interception). Build with `NEXT_PUBLIC_SUPABASE_URL=https://fake.supabase.test NEXT_PUBLIC_SUPABASE_ANON_KEY=test pnpm build`, then `E2E_FAKE_SUPABASE=1 pnpm test:e2e`. Skipped otherwise.
