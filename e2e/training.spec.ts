@@ -25,6 +25,7 @@ test("learn a set and run a mixed review across all three skills", async ({ page
       await page.getByPlaceholder("R U R' U' …").fill(c.algs[0]);
       await page.getByRole("button", { name: "Check" }).click();
       await expect(page.getByText("Correct", { exact: false }).first()).toBeVisible();
+      await expect(page.getByTestId("typed-alg")).toHaveText(c.algs[0]);
       recallChecked = true;
     } else {
       await expect(page.getByTestId("exec-setup")).not.toHaveText("…", { timeout: 20_000 });
@@ -66,6 +67,19 @@ test("new cards start with a study step, and 'Show algorithm' counts as a lapse"
   await page.getByRole("button", { name: "Check" }).click();
   await expect(page.getByText(/counts as a lapse/).first()).toBeVisible();
   await expect(page.getByRole("button", { name: /Again/ })).toBeVisible();
+});
+
+test("a wrong recall answer shows what was typed and what it leaves unsolved", async ({ page }) => {
+  await page.goto("/training");
+  const set = page.locator("section", { has: page.getByRole("heading", { name: "2-Look OLL" }) });
+  await set.getByRole("button", { name: "Learn all" }).click();
+  await page.getByTestId("start-Recall").click();
+  await page.getByTestId("study-done").click();
+  await page.getByPlaceholder("R U R' U' …").fill("R U R’");
+  await page.getByRole("button", { name: "Check" }).click();
+  await expect(page.getByText("Not quite")).toBeVisible();
+  await expect(page.getByTestId("typed-alg")).toHaveText("R U R'");
+  await expect(page.getByText(/break the first two layers/)).toBeVisible();
 });
 
 // Study step, technique notes, hints and recognition by algorithm work for every set, not just one.

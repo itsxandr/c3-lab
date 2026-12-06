@@ -4,7 +4,8 @@ import type { Grade } from "ts-fsrs";
 import { Button } from "@/components/ui/modal";
 import { ALL_CASES, type AlgorithmCase } from "@/data/algorithms";
 import { invertAlg } from "@/engines/cube-engine";
-import { checkCaseAlg, goalForCase } from "@/engines/cube-engine/case-check";
+import { Alg } from "cubing/alg";
+import { checkCaseAlg, goalForCase, normalizeNotation } from "@/engines/cube-engine/case-check";
 import { Rating, type Skill } from "@/engines/retention-engine";
 import { GRADE_LABELS, presentCase, recognitionOptions, suggestGrade, type QueueItem } from "@/engines/training-engine";
 import { formatMs } from "@/engines/timer-engine";
@@ -20,6 +21,8 @@ interface Result {
   correct: boolean;
   ms: number;
   detail?: string;
+  /** what the user typed (recall), shown next to the stored algorithm */
+  typed?: string;
   /** the algorithm was shown in full: counts as a lapse */
   peeked?: boolean;
   /** hints were used: grade is capped at Hard */
@@ -28,6 +31,12 @@ interface Result {
 
 /** What the user looked at during the current item. */
 interface Peek { i: number; full: boolean; hints: number }
+
+/** Same moves as one of the stored algorithms, ignoring spacing and notation style. */
+function sameAlg(stored: string[], alg: string) {
+  const norm = (a: string) => { try { return new Alg(normalizeNotation(a)).experimentalSimplify({ cancel: true }).toString(); } catch { return a; } };
+  return stored.some((s) => norm(s) === norm(alg));
+}
 
 function label(c: AlgorithmCase) {
   return `${c.stage.toUpperCase().replace("2LK-", "2-look ")} · ${c.name}`;
@@ -130,6 +139,12 @@ export function ReviewSession({ items, onDone }: { items: QueueItem[]; onDone: (
           <div className="rounded-2xl border border-line bg-card p-4">
             <div className={`text-lg font-semibold ${result.correct ? "text-lime" : "text-danger"}`}>{result.correct ? "Correct" : "Not quite"} · {formatMs(result.ms)}s</div>
             {result.detail && <p className="mt-1 text-sm text-muted">{result.detail}</p>}
+            {result.typed !== undefined && (
+              <div className="mt-3 text-sm">
+                <span className="text-muted">You typed </span>
+                <span data-testid="typed-alg" className="font-mono text-silver">{result.typed || "(nothing)"}</span>
+              </div>
+            )}
             <div className="mt-3 text-sm">{label(c)}</div>
             <div className="font-mono text-sm text-silver">{c.algs[0]}</div>
             <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
@@ -202,7 +217,12 @@ function Recall({ c, setup, onAnswer, hints, full, onHint, onShow }: { c: Algori
         onAnswer({
           correct: r.ok,
           ms,
-          detail: r.ok ? (c.algs.includes(text.trim()) ? undefined : "Different from the stored algorithm, but it works on the cube.") : r.reason === "invalid-notation" ? "That isn't valid notation." : "That algorithm doesn't solve this case.",
+          typed: r.alg,
+          detail: r.ok
+            ? sameAlg(c.algs, r.alg) ? undefined : "Different from the stored algorithm, but it works on the cube."
+            : r.reason === "invalid-notation"
+              ? "That isn't valid notation."
+              : `That algorithm doesn't solve this case. ${r.miss}`.trim(),
         });
       }}
     >

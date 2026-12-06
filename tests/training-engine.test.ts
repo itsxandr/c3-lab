@@ -23,9 +23,9 @@ describe("checkCaseAlg accepts any correct algorithm", () => {
     expect((await checkCaseAlg(presentCase(t), "(R U R' U') (R' F R2 U' R' U') (R U R' F')", "solve")).ok).toBe(true);
   });
   it("rejects a wrong algorithm and junk notation", async () => {
-    expect(await checkCaseAlg(presentCase(t), "R U R' U R U2 R'", "solve")).toEqual({ ok: false, reason: "wrong-result" });
-    expect(await checkCaseAlg(presentCase(t), "Q W E", "solve")).toEqual({ ok: false, reason: "invalid-notation" });
-    expect(await checkCaseAlg(presentCase(t), "   ", "solve")).toEqual({ ok: false, reason: "invalid-notation" });
+    expect(await checkCaseAlg(presentCase(t), "R U R' U R U2 R'", "solve")).toMatchObject({ ok: false, reason: "wrong-result" });
+    expect(await checkCaseAlg(presentCase(t), "Q W E", "solve")).toMatchObject({ ok: false, reason: "invalid-notation" });
+    expect(await checkCaseAlg(presentCase(t), "   ", "solve")).toMatchObject({ ok: false, reason: "invalid-notation" });
   });
   it("uses stage-appropriate goals for 2-look steps", async () => {
     for (const c of [...TWO_LOOK_OLL, ...TWO_LOOK_PLL]) {
