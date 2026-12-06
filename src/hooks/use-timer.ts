@@ -128,6 +128,9 @@ export function useTimer(sessionId: string | null) {
       const next = reduceTimer(prev, input, cfg.current);
       stateRef.current = next;
       setState(next);
+      // the frame loop skips `now` while idle, so refresh it here: the first running / inspecting render
+      // must not compute elapsed time from a stale clock
+      if (next !== prev) setNow(performance.now());
       if (next.phase === "running" && prev.phase !== "running") {
         setRevealCase(undefined);
         setLastRecords([]);
