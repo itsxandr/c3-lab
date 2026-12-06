@@ -1,4 +1,5 @@
 "use client";
+import { memo, useMemo } from "react";
 import { Bar, BarChart, CartesianGrid, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { effectiveMs, histogram, rollingAverage } from "@/engines/timer-engine";
 import type { SolveRow } from "@/lib/database";
@@ -6,10 +7,12 @@ import type { SolveRow } from "@/lib/database";
 const sec = (ms: number | null) => (ms === null || !Number.isFinite(ms) ? null : +(ms / 1000).toFixed(2));
 const AXIS = { stroke: "#9aa0a6", fontSize: 11 };
 
-export function TimesChart({ solves }: { solves: SolveRow[] }) {
-  const ao5 = rollingAverage(solves, 5);
-  const ao12 = rollingAverage(solves, 12);
-  const data = solves.map((s, i) => ({ n: i + 1, time: sec(effectiveMs(s)), ao5: sec(ao5[i]), ao12: sec(ao12[i]) }));
+export const TimesChart = memo(function TimesChart({ solves }: { solves: SolveRow[] }) {
+  const data = useMemo(() => {
+    const ao5 = rollingAverage(solves, 5);
+    const ao12 = rollingAverage(solves, 12);
+    return solves.map((s, i) => ({ n: i + 1, time: sec(effectiveMs(s)), ao5: sec(ao5[i]), ao12: sec(ao12[i]) }));
+  }, [solves]);
   if (data.length < 2) return <Empty text="Do a few solves to see your progress graph." />;
   return (
     <ResponsiveContainer width="100%" height={220}>
@@ -26,10 +29,10 @@ export function TimesChart({ solves }: { solves: SolveRow[] }) {
       </LineChart>
     </ResponsiveContainer>
   );
-}
+});
 
-export function TimesHistogram({ solves }: { solves: SolveRow[] }) {
-  const data = histogram(solves).map((b) => ({ s: `${b.from / 1000}`, count: b.count }));
+export const TimesHistogram = memo(function TimesHistogram({ solves }: { solves: SolveRow[] }) {
+  const data = useMemo(() => histogram(solves).map((b) => ({ s: `${b.from / 1000}`, count: b.count })), [solves]);
   if (solves.length < 3 || !data.length) return <Empty text="Histogram appears after a few solves." />;
   return (
     <ResponsiveContainer width="100%" height={220}>
@@ -42,7 +45,7 @@ export function TimesHistogram({ solves }: { solves: SolveRow[] }) {
       </BarChart>
     </ResponsiveContainer>
   );
-}
+});
 
 function Empty({ text }: { text: string }) {
   return <div className="flex h-[220px] items-center justify-center text-sm text-muted">{text}</div>;

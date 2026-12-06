@@ -1,9 +1,10 @@
 "use client";
+import { memo } from "react";
 import { formatMs, type SessionStats } from "@/engines/timer-engine";
 
 const ROWS = ["mo3", "ao5", "ao12", "ao50", "ao100", "ao1000"] as const;
 
-export function StatsPanel({ stats, precision }: { stats: SessionStats; precision: 2 | 3 }) {
+export const StatsPanel = memo(function StatsPanel({ stats, precision }: { stats: SessionStats; precision: 2 | 3 }) {
   return (
     <div className="rounded-2xl border border-line bg-card p-4 text-sm">
       <div className="mb-3 grid grid-cols-2 gap-3">
@@ -35,7 +36,7 @@ export function StatsPanel({ stats, precision }: { stats: SessionStats; precisio
       </div>
     </div>
   );
-}
+});
 
 function Big({ label, v, accent }: { label: string; v: string; accent?: boolean }) {
   return (

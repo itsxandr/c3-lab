@@ -29,6 +29,8 @@ Data flow: UI → engines (pure) → Dexie. Supabase sync (later) diffs on `upda
 
 Timer inputs are abstract `press / release / cancel` events, so a future Bluetooth smart timer adapter plugs in without changing the engine.
 
+Rendering cost: the timer's animation-frame loop only re-renders while the clock visibly moves (inspection or a running solve); idle and stopped states render once. Stats, the solve list and the charts are memoised on the solves array, and rolling averages slide a sorted window (no per-window re-sort). Re-rendering every frame while idle used to starve page navigation for seconds.
+
 
 ## Coach engine (Milestone 7)
 `src/engines/coach-engine`: `analytics.ts` (stage shares, weak cases, cross stats), `plan.ts` (`buildPlan`), `progress.ts` (Road to Sub-20, rank gates), `gamification.ts` (XP, levels, streaks, quests, achievements). All pure functions over plain data; `src/hooks/use-coach.ts` loads Dexie tables and calls them.

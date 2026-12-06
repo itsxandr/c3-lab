@@ -1,15 +1,17 @@
 "use client";
-import { useState } from "react";
+import { memo, useMemo, useState } from "react";
 import { formatSolve, rollingAverage, formatMs } from "@/engines/timer-engine";
 import { caseName } from "@/engines/scramble-engine";
 import type { SolveRow } from "@/lib/database";
 import { SolveModal } from "./solve-modal";
 
-export function SolveList({ solves, precision }: { solves: SolveRow[]; precision: 2 | 3 }) {
+/** Memoised: the timer view re-renders every frame while a solve runs, the list only changes with the solves. */
+export const SolveList = memo(function SolveList({ solves, precision }: { solves: SolveRow[]; precision: 2 | 3 }) {
   const [open, setOpen] = useState<string | null>(null);
-  const ao5 = rollingAverage(solves, 5);
-  const ao12 = rollingAverage(solves, 12);
-  const rows = solves.map((s, i) => ({ s, i })).reverse();
+  const { ao5, ao12, rows } = useMemo(
+    () => ({ ao5: rollingAverage(solves, 5), ao12: rollingAverage(solves, 12), rows: solves.map((s, i) => ({ s, i })).reverse() }),
+    [solves],
+  );
   return (
     <div className="max-h-[60vh] overflow-y-auto rounded-2xl border border-line bg-card">
       <table className="tabular w-full text-sm">
@@ -36,4 +38,4 @@ export function SolveList({ solves, precision }: { solves: SolveRow[]; precision
       <SolveModal solve={solves.find((s) => s.id === open) ?? null} index={solves.findIndex((s) => s.id === open)} onClose={() => setOpen(null)} precision={precision} />
     </div>
   );
-}
+});

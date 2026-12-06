@@ -1,18 +1,20 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { ChevronLeft, ChevronRight, Copy, Maximize2 } from "lucide-react";
 import { Twisty } from "@/components/cube/twisty";
 import { elapsedMs, formatMs, formatSolve, sessionStats, SPLIT_NAMES } from "@/engines/timer-engine";
 import { caseName } from "@/engines/scramble-engine";
 import { useTimer } from "@/hooks/use-timer";
-import { db, ensureDefaultSession, sessionSolves } from "@/lib/database";
+import { db, ensureDefaultSession, sessionSolves, type SolveRow } from "@/lib/database";
 import { prettyCombo, useSettings } from "@/stores/settings";
 import { useUI } from "@/stores/ui";
 import { TimesChart, TimesHistogram } from "./charts";
 import { SessionBar } from "./session-bar";
 import { SolveList } from "./solve-list";
 import { StatsPanel } from "./stats-panel";
+
+const NO_SOLVES: SolveRow[] = [];
 
 /** Keyboard (spacebar) / touch timer. A Bluetooth smart timer can later dispatch the same press/release inputs. */
 export function TimerView() {
@@ -31,12 +33,13 @@ export function TimerView() {
   }, [settings.currentSessionId]);
 
   const sessionId = hydrated ? settings.currentSessionId : null;
-  const solves = useLiveQuery(async () => (sessionId ? sessionSolves(sessionId) : []), [sessionId]) ?? [];
+  const solves = useLiveQuery(async () => (sessionId ? sessionSolves(sessionId) : []), [sessionId]) ?? NO_SOLVES;
   const t = useTimer(sessionId);
   const { state, now, alert, scramble } = t;
   const p = state.phase;
   const precision = settings.precision;
-  const stats = sessionStats(solves);
+  // derived from the solves only, so frames that just move the clock don't recompute it
+  const stats = useMemo(() => sessionStats(solves), [solves]);
 
   let display: string;
   let color = "text-ink";

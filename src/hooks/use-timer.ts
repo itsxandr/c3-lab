@@ -128,6 +128,9 @@ export function useTimer(sessionId: string | null) {
       const next = reduceTimer(prev, input, cfg.current);
       stateRef.current = next;
       setState(next);
+      // the frame loop skips `now` while idle, so refresh it here: the first running / inspecting render
+      // must not compute elapsed time from a stale clock
+      if (next !== prev) setNow(performance.now());
       if (next.phase === "running" && prev.phase !== "running") {
         setRevealCase(undefined);
         setLastRecords([]);
@@ -144,8 +147,11 @@ export function useTimer(sessionId: string | null) {
     let lastInspect = 0;
     const loop = () => {
       const t = performance.now();
-      setNow(t);
       const s = stateRef.current;
+      // Only re-render every frame while the clock is visibly moving (inspection countdown or a running solve).
+      // When idle or stopped nothing on screen depends on `now`, and re-rendering 60 times a second there kept
+      // the main thread busy and starved page navigation (leaving the Timer took seconds).
+      if (s.phase === "running" || (s.inspectionStart !== undefined && (s.phase === "inspecting" || s.phase === "holding" || s.phase === "ready"))) setNow(t);
       const ticked = tickTimer(s, t, cfg.current);
       if (ticked !== s) {
         stateRef.current = ticked;
