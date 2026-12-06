@@ -85,6 +85,11 @@ describe("notation people actually type", () => {
     expect(normalizeNotation("R, U2, R²")).toBe("R U2 R2");
     expect(normalizeNotation("RU2R2U'R2U'R2U2R")).toBe("R U2 R2 U' R2 U' R2 U2 R");
     expect(normalizeNotation("(R U R' U')2 Rw r' x")).toBe("(R U R' U')2 Rw r' x");
+    expect(normalizeNotation("[R, U], F")).toBe("[R, U] F");
+  });
+  it("keeps commutator commas, so [R, U] means R U R' U'", async () => {
+    const line = TWO_LOOK_OLL.find((c) => c.id === "2oll-line")!;
+    expect((await checkCaseAlg(presentCase(line), "F [R, U] F'", "orient-edges")).ok).toBe(true);
   });
   it("accepts Pi typed with smart quotes or without spaces", async () => {
     const pi = TWO_LOOK_OLL.find((c) => c.id === "2oll-pi")!;

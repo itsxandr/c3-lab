@@ -56,11 +56,18 @@ export function normalizeNotation(input: string): string {
   return input
     .replace(/[\u2018\u2019\u2032\u00b4\u02bc`]/g, "'")
     .replace(/\u00b2/g, "2")
-    .replace(/[,;]/g, " ")
+    .replace(/[,;]/g, (sep, at: number, all: string) => (inBrackets(all, at) ? sep : " ")) // keep [A, B] / [A: B]
     .replace(/([RLUDFBMESrludfbxyz])/g, " $1")
     .replace(/\s+/g, " ")
-    .replace(/\( /g, "(")
+    .replace(/([([]) /g, "$1")
     .trim();
+}
+
+/** Is position `at` inside [...] (commutator / conjugate notation)? */
+function inBrackets(s: string, at: number): boolean {
+  let depth = 0;
+  for (let i = 0; i < at; i++) depth += s[i] === "[" ? 1 : s[i] === "]" ? -1 : 0;
+  return depth > 0;
 }
 
 /** What is still wrong after the user's moves, in words (the closest pre-AUF is used). */
