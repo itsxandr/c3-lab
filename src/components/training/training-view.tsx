@@ -15,7 +15,10 @@ export function TrainingView() {
   const sets = useTrainingSets();
   const userAlgsQ = useLiveQuery(() => db().userAlgorithms.toArray(), []);
   const userAlgs = useMemo(() => userAlgsQ ?? [], [userAlgsQ]);
-  const cards = useLiveQuery(() => db().reviewCards.toArray(), []) ?? [];
+  const cardsQ = useLiveQuery(() => db().reviewCards.toArray(), []);
+  const cards = useMemo(() => cardsQ ?? [], [cardsQ]);
+  // one lookup table instead of scanning every card for each cell of the case tables
+  const cardAt = useMemo(() => new Map(cards.map((x) => [`${x.caseId}|${x.skill}`, x.card])), [cards]);
   const [session, setSession] = useState<QueueItem[] | null>(null);
   const [guided, setGuided] = useState<string | null>(null);
   const [summary, setSummary] = useState<number | null>(null);
@@ -33,8 +36,10 @@ export function TrainingView() {
     };
   }, []);
   const queueFor = (skills?: Skill[]) => buildQueue({ learning, cards, now, newLimit, skills });
-  const counts = Object.fromEntries(SKILLS.map((s) => [s, queueFor([s]).length])) as Record<Skill, number>;
-  const mixed = queueFor();
+  const { counts, mixed } = useMemo(() => {
+    const q = (skills?: Skill[]) => buildQueue({ learning, cards, now, newLimit, skills });
+    return { counts: Object.fromEntries(SKILLS.map((s) => [s, q([s]).length])) as Record<Skill, number>, mixed: q() };
+  }, [learning, cards, now, newLimit]);
 
   if (session)
     return (
@@ -104,7 +109,7 @@ export function TrainingView() {
                     <td className="py-1.5">{c.name}<span className="ml-2 hidden text-xs text-muted sm:inline">{c.group}</span></td>
                     <td><StatusPill s={statusOf(c.id)} /></td>
                     {SKILLS.map((s) => {
-                      const card = cards.find((x) => x.caseId === c.id && x.skill === s)?.card;
+                      const card = cardAt.get(`${c.id}|${s}`);
                       return <td key={s} className="hidden text-right text-muted sm:table-cell">{card && card.reps > 0 ? `${Math.round(retrievability(card) * 100)}%` : "—"}</td>;
                     })}
                     <td className="text-right">

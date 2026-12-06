@@ -47,11 +47,43 @@ export function worstSingle(solves: SolveLike[]): number | null {
   return v.length ? Math.max(...v) : null;
 }
 
-/** Rolling average series (value per index, null until enough solves). O(n·k log k), fine for ≤ 10k solves. */
+/** First index in sorted `arr` whose value is >= v. */
+function lowerBound(arr: number[], v: number): number {
+  let lo = 0;
+  let hi = arr.length;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    if (arr[mid] < v) lo = mid + 1;
+    else hi = mid;
+  }
+  return lo;
+}
+
+/**
+ * Rolling average series (value per index, null until enough solves). Keeps the window sorted as it slides
+ * (one binary-search insert and remove per solve) instead of re-sorting every window, so ao1000 over a few
+ * thousand solves stays in the low milliseconds. Same results as trimmedMean on each window.
+ */
 export function rollingAverage(solves: SolveLike[], n: number, kind: "ao" | "mo" = "ao"): (number | null)[] {
   const vals = solves.map(effectiveMs);
   const trim = kind === "ao" ? trimCount(n) : 0;
-  return vals.map((_, i) => (i + 1 < n ? null : trimmedMean(vals.slice(i + 1 - n, i + 1), trim)));
+  const out: (number | null)[] = new Array(vals.length).fill(null);
+  if (n < 1) return out;
+  const win: number[] = [];
+  for (let i = 0; i < vals.length; i++) {
+    win.splice(lowerBound(win, vals[i]), 0, vals[i]);
+    if (i >= n) win.splice(lowerBound(win, vals[i - n]), 1);
+    if (i + 1 < n) continue;
+    const end = win.length - trim;
+    if (!Number.isFinite(win[end - 1])) {
+      out[i] = Infinity;
+      continue;
+    }
+    let sum = 0;
+    for (let j = trim; j < end; j++) sum += win[j];
+    out[i] = Math.round(sum / (end - trim));
+  }
+  return out;
 }
 
 export function bestAverage(solves: SolveLike[], n: number, kind: "ao" | "mo" = "ao"): number | null {
