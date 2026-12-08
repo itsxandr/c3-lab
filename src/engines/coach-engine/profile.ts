@@ -30,7 +30,7 @@ export const CROSS_OPTIONS: { id: CrossLevel; label: string; hint: string }[] = 
 ];
 
 export const F2L_OPTIONS: { id: F2lLevel; label: string; hint: string }[] = [
-  { id: "layer-by-layer", label: "Beginner method", hint: "Corners first, then middle edges." },
+  { id: "layer-by-layer", label: "Beginner's method (layer by layer)", hint: "Bottom corners first, then the middle-layer edges. Training stays on these steps." },
   { id: "basic", label: "Learning CFOP F2L", hint: "I pair and insert, but slowly or with a few cases." },
   { id: "intuitive", label: "Intuitive F2L", hint: "I solve most pairs without an algorithm." },
   { id: "fast", label: "Fast F2L with lookahead", hint: "Few pauses, mostly efficient inserts." },
@@ -48,6 +48,8 @@ export interface Profile {
   claimed: string[];
   /** cases proved by typing a correct algorithm in the test */
   proved: string[];
+  /** algorithm sets outside the user's method that they chose to train anyway (e.g. CFOP F2L) */
+  optIn?: string[];
   updatedAt: number;
 }
 

@@ -1,11 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { Alg } from "cubing/alg";
-import { ALL_CASES, AlgorithmCase, PLL, TWO_LOOK_OLL, TWO_LOOK_PLL } from "@/data/algorithms";
+import { ALL_CASES, AlgorithmCase, BEGINNER_F2L, PLL, TWO_LOOK_OLL, TWO_LOOK_PLL } from "@/data/algorithms";
 import { checkCaseAlg, goalForCase } from "@/engines/cube-engine/case-check";
 import {
   caseSignatureModAUF,
   invertAlg,
+  isCrossSolved,
   isF2LSolved,
+  isFirstLayerSolved,
   isSolvedModAUF,
   lastLayerCycles,
   lastLayerProfile,
@@ -46,7 +48,7 @@ describe.each(ALL_CASES.flatMap((c) => c.algs.map((alg, i) => ({ c, alg, i }))))
   "$c.id alg #$i",
   ({ c, alg }) => {
     it("keeps F2L intact (last-layer algorithms)", async () => {
-      if (c.stage === "f2l") return; // F2L algs solve a slot; covered in tests/f2l.test.ts
+      if (c.stage === "f2l" || c.stage === "lbl") return; // F2L / beginner algs solve a slot; covered in tests/f2l.test.ts and below
       expect(await isF2LSolved(await patternFrom(alg))).toBe(true);
     });
     it("reaches its goal (setup -> alg) allowing a pre-AUF", async () => {
@@ -97,5 +99,28 @@ describe("2-look structure", () => {
           (!c.expect?.cornerCycles || JSON.stringify(o.corners) === JSON.stringify(c.expect.cornerCycles)),
       ),
     ).toBe(true);
+  });
+});
+
+describe("beginner's first two layers", () => {
+  it.each(BEGINNER_F2L.map((c) => [c.name, c] as const))("%s: case keeps the cross and only the step's own pieces are unsolved", async (_n, c) => {
+    const p = await patternFrom(c.setup ?? invertAlg(c.algs[0]));
+    // every beginner case starts from a finished cross
+    expect(await isCrossSolved(p)).toBe(true);
+    if (c.group === "First-layer corners") {
+      expect(await isFirstLayerSolved(p)).toBe(false);
+    } else {
+      // middle-layer edge cases start with the whole first layer done
+      expect(await isFirstLayerSolved(p)).toBe(true);
+      expect(await isF2LSolved(p)).toBe(false);
+    }
+  });
+  it("the repeat-R U R' U' alternatives really use the counts the notes give", () => {
+    const reps = (c: (typeof BEGINNER_F2L)[number]) => c.algs.map((a) => a.match(/^(R U R' U' ?)+$/) ? a.split(" ").length / 4 : 0).filter(Boolean);
+    expect(reps(BEGINNER_F2L.find((c) => c.id === "lbl-corner-right")!)).toEqual([1]);
+    expect(reps(BEGINNER_F2L.find((c) => c.id === "lbl-corner-front")!)).toEqual([5]);
+    expect(reps(BEGINNER_F2L.find((c) => c.id === "lbl-corner-up")!)).toEqual([3]);
+    expect(reps(BEGINNER_F2L.find((c) => c.id === "lbl-corner-twisted")!)).toEqual([2]);
+    expect(reps(BEGINNER_F2L.find((c) => c.id === "lbl-corner-twisted-2")!)).toEqual([4]);
   });
 });

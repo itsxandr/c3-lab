@@ -12,7 +12,7 @@ import type { AlgorithmCase } from "@/data/algorithms";
 export function CaseThumb({ c, setup: setupProp, className = "" }: { c: AlgorithmCase; setup?: string; className?: string }) {
   // last-layer cases: top-down view; F2L: the flat net of the whole cube (the pair is at front-right)
   const setup = setupProp ?? c.setup ?? invertAlg(c.algs[0]);
-  const viz = c.stage === "f2l" ? "2D" : "experimental-2D-LL";
+  const viz = c.stage === "f2l" || c.stage === "lbl" ? "2D" : "experimental-2D-LL";
   return (
     <div className={`relative aspect-square ${className}`} aria-hidden>
       <Twisty alg="" setup={setup} stickering={stickeringFor(c)} visualization={viz} controls={false} className="h-full w-full" />

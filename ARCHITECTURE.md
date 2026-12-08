@@ -10,7 +10,8 @@ src/
     scramble-engine/   ScrambleProvider; random-state queue via /api/scramble; training modes; case-scramble.ts (server: solve case state → face-turn scramble); TNoodle seam
     timer-engine/      machine.ts (state machine, inspection, splits), stats.ts (ao/mo/SD/PB/histogram), format.ts, import-export.ts (JSON/CSV/csTimer)
     retention-engine/  FSRS (ts-fsrs) wrapper, grading from timed reviews
-    training-engine/   review queue, case presentation, recognition options, grading, mastery status
+    training-engine/   review queue, case presentation, recognition options, grading, mastery status;
+                       curriculum.ts decides which sets are trained from the onboarding method (+ opt-ins) and which cases are quizzable (studied only)
     cross-engine/      optimal cross solver (IDA*, pair pruning), colour relabelling, plan checking
     cube-engine/case-check.ts  checks ANY typed algorithm against a case goal on cube state
   data/algorithms/     Canonical algorithm data (zod schema), 2-look OLL/PLL, full PLL

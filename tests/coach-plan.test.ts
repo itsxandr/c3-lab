@@ -8,6 +8,14 @@ const base: PlanInputs = {
 };
 
 describe("buildPlan", () => {
+  it("beginner's-method solvers get first-two-layers practice, not CFOP F2L, and new cases open in study mode", () => {
+    const p = buildPlan({ ...base, beginner: true, nextCases: [{ id: "lbl-corner-right", name: "Corner", setId: "lbl" }] }, 35);
+    const f2l = p.find((i) => i.kind === "f2l")!;
+    expect(f2l.title).toBe("First two layers practice");
+    expect(f2l.reason).not.toMatch(/pair/i);
+    expect(p.find((i) => i.kind === "learn-new")!.link).toBe("/training?study=lbl-corner-right");
+  });
+
   it("with zero data gives the rank-1 starter plan that fits the budget", () => {
     const p = buildPlan(base, 35);
     expect(p.map((i) => i.kind)).toEqual(["f2l", "cross", "learn-new", "learn-new", "timed-solves"]);

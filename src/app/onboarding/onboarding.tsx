@@ -17,8 +17,13 @@ import {
   type ClaimResult, type CrossLevel, type F2lLevel, type Profile,
 } from "@/engines/coach-engine/profile";
 import { db, saveOnboarding } from "@/lib/database";
+import { CORE_SETS, trackFor } from "@/engines/training-engine/curriculum";
 
-const SETS = ALL_SETS.filter((s) => ["2lk-oll", "2lk-pll", "pll", "oll", "f2l"].includes(s.id));
+/** Sets offered on the "which algorithms do you know" step: the method's own first-two-layers set, never the other one. */
+function setsFor(f2l: F2lLevel) {
+  const ids = f2l === "layer-by-layer" ? ["lbl", "2lk-oll", "2lk-pll", "pll", "oll"] : ["2lk-oll", "2lk-pll", "pll", "oll", "f2l"];
+  return ids.map((id) => ALL_SETS.find((s) => s.id === id)!);
+}
 const STEPS = ["Goal", "Your level", "Skills", "Algorithms", "Test", "Plan"];
 
 function nearestBucket(ms: number) {
@@ -42,7 +47,11 @@ export function Onboarding() {
   const [typed, setTyped] = useState<Record<string, string>>({});
   const [skipTest, setSkipTest] = useState(false);
   const [loaded, setLoaded] = useState(false);
-  const [setTab, setSetTab] = useState(SETS[0].id);
+  const [setTabRaw, setSetTab] = useState<string | null>(null);
+  const SETS = useMemo(() => setsFor(f2l), [f2l]);
+  const setTab = SETS.some((s) => s.id === setTabRaw) ? setTabRaw! : SETS[0].id;
+  // claims only count for sets that fit the chosen method (switching method hides the other F2L set)
+  const visibleClaims = useMemo(() => claimed.filter((id) => SETS.some((s) => s.cases.some((c) => c.id === id))), [claimed, SETS]);
 
   // Prefill from a previous profile (redo) or from real solves already recorded.
   useEffect(() => {
@@ -73,14 +82,14 @@ export function Onboarding() {
   };
 
   const tested: ClaimResult[] = tests.filter((id) => id in results).map((id) => ({ caseId: id, ok: results[id] }));
-  const resolution = useMemo(() => resolveClaims(claimed, skipTest ? [] : tested), [claimed, tested, skipTest]);
+  const resolution = useMemo(() => resolveClaims(visibleClaims, skipTest ? [] : tested), [visibleClaims, tested, skipTest]);
   const startAvg = bucket;
 
   const startTest = () => {
     setSkipTest(false);
     setResults({});
     setTyped({});
-    setTests(pickTestCases(claimed, setOf, 5));
+    setTests(pickTestCases(visibleClaims, setOf, 5));
     setStep(4);
   };
 
@@ -91,9 +100,13 @@ export function Onboarding() {
   };
 
   const finish = async () => {
+    // sets outside the method that the user claimed cases from are added to their training
+    const core = CORE_SETS[trackFor({ f2l })];
+    const fromClaims = SETS.filter((s) => !core.includes(s.id) && s.cases.some((c) => visibleClaims.includes(c.id))).map((s) => s.id);
+    const optIn = [...new Set([...(existing?.[0]?.optIn ?? []), ...fromClaims])].filter((id) => !core.includes(id));
     const profile: Profile = {
       id: "me", completedAt: Date.now(), updatedAt: Date.now(), startAvgMs: startAvg, goalMs, cross, f2l, dailyMinutes: minutes,
-      claimed, proved: tests.filter((id) => results[id]),
+      claimed: visibleClaims, proved: tests.filter((id) => results[id]), optIn,
     };
     await saveOnboarding(profile, resolution.memorized, resolution.learning);
     router.push("/");
@@ -183,8 +196,8 @@ export function Onboarding() {
         <section className="rounded-2xl border border-line bg-card p-6">
           <h2 className="mb-1 text-lg font-medium">Which algorithms do you already know?</h2>
           <p className="mb-4 text-sm text-muted">
-            No need to know the names. Last-layer pictures are the top layer seen from above; F2L pictures are the whole cube laid flat, with the
-            pair to solve in the front-right slot. Everything uses your bottom colour. Tap the ones where you would instinctively know what to do, and hover for the moves. You will be tested on a few next, so leave off any you only half know.
+            No need to know the names. Last-layer pictures are the top layer seen from above; {f2l === "layer-by-layer" ? "first-two-layers" : "F2L"} pictures are the whole cube laid flat, with the
+            slot to solve at front-right. Everything uses your bottom colour. Tap the ones where you would instinctively know what to do, and hover for the moves. You will be tested on a few next, so leave off any you only half know.
           </p>
           <div className="mb-4 flex flex-wrap gap-2">
             {SETS.map((s) => {
@@ -227,7 +240,7 @@ export function Onboarding() {
         <section className="rounded-2xl border border-line bg-card p-6">
           <h2 className="mb-1 text-lg font-medium">Quick test</h2>
           {tests.length === 0 || skipTest ? (
-            <p className="text-sm text-muted">{claimed.length === 0 ? "You didn't pick any algorithms, so there is nothing to test. You'll learn them from the start." : "Test skipped. Your algorithms will start as “learning” and move up as you review them."}</p>
+            <p className="text-sm text-muted">{visibleClaims.length === 0 ? "You didn't pick any algorithms, so there is nothing to test. You'll learn them from the start." : "Test skipped. Your algorithms will start as “learning” and move up as you review them."}</p>
           ) : (
             <>
               <p className="mb-4 text-sm text-muted">Type the algorithm for each case. Any correct algorithm counts, and a U turn before or after is fine. Pass 4 of 5 and we trust the rest of your list.</p>
@@ -239,7 +252,7 @@ export function Onboarding() {
                     <div key={id} className="grid gap-4 sm:grid-cols-[140px_1fr]" data-testid="test-case">
                       <CaseView c={c} setup={c.setup ?? invertAlg(c.algs[0])} className="w-[140px] max-w-full" />
                       <div>
-                        <div className="font-medium">{c.stage.toUpperCase()} · {c.name}</div>
+                        <div className="font-medium">{c.stage === "lbl" ? "Beginner" : c.stage.toUpperCase()} · {c.name}</div>
                         <input value={typed[id] ?? ""} onChange={(e) => setTyped((t) => ({ ...t, [id]: e.target.value }))} onKeyDown={(e) => e.key === "Enter" && void check(id)} disabled={done} placeholder="R U R' U' …" aria-label={`Algorithm for ${c.name}`} className="mt-2 w-full rounded border border-line bg-card-2 p-2 font-mono text-sm" />
                         <div className="mt-2 flex items-center gap-3">
                           {!done && <Button variant="primary" onClick={() => void check(id)}>Check</Button>}
@@ -278,7 +291,7 @@ export function Onboarding() {
 
       <footer className="flex items-center gap-3">
         {step > 0 && <Button onClick={back}>Back</Button>}
-        {step === 3 && <Button variant="primary" onClick={claimed.length ? startTest : () => { setTests([]); setStep(5); }} data-testid="to-test">{claimed.length ? "Next: quick test" : "Next"}</Button>}
+        {step === 3 && <Button variant="primary" onClick={visibleClaims.length ? startTest : () => { setTests([]); setStep(5); }} data-testid="to-test">{visibleClaims.length ? "Next: quick test" : "Next"}</Button>}
         {step === 4 && tests.length > 0 && !skipTest && tested.length < tests.length && <Button onClick={() => { setSkipTest(true); }}>Skip the test</Button>}
         {step === 4 && (tests.length === 0 || skipTest || tested.length === tests.length) && <Button variant="primary" onClick={next} data-testid="after-test">Next</Button>}
         {step !== 3 && step !== 4 && step < 5 && <Button variant="primary" onClick={next} disabled={!canNext} data-testid="next">Next</Button>}

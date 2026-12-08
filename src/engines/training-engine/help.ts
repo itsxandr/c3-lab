@@ -43,9 +43,52 @@ export function techniqueNote(c: AlgorithmCase): string {
         default:
           return "Both pieces are in the slot but not as a pair. Take them out without breaking the cross, pair them on top, then insert.";
       }
+    case "lbl":
+      return c.group === "First-layer corners"
+        ? "Find a corner with your cross colour, turn the top so it sits right above its slot (front-right), and insert it. Repeating R U R' U' always works: 1, 3 or 5 times from the top."
+        : "Find a top-layer edge without the top colour, turn the top until its front colour matches the centre below it, then insert it right or left, whichever centre its top colour matches.";
     default:
       return "";
   }
+}
+
+/** Short stage name for labels ("2-look OLL · Sune", "Beginner · Edge goes right"). */
+export function stageLabel(stage: string): string {
+  if (stage === "lbl") return "Beginner";
+  return stage.toUpperCase().replace("2LK-", "2-look ");
+}
+
+const FACE: Record<string, { name: string; cw: string; ccw: string }> = {
+  R: { name: "right face", cw: "up, away from you", ccw: "down, toward you" },
+  L: { name: "left face", cw: "down, toward you", ccw: "up, away from you" },
+  U: { name: "top layer", cw: "to the left", ccw: "to the right" },
+  D: { name: "bottom layer", cw: "to the right", ccw: "to the left" },
+  F: { name: "front face", cw: "clockwise, like a clock you are looking at", ccw: "counter-clockwise" },
+  B: { name: "back face", cw: "counter-clockwise as you look at the front", ccw: "clockwise as you look at the front" },
+  M: { name: "middle slice (between left and right)", cw: "down, toward you, like L", ccw: "up, away from you, like L'" },
+  E: { name: "middle layer (between top and bottom)", cw: "to the right, like D", ccw: "to the left, like D'" },
+  S: { name: "middle slice (between front and back)", cw: "clockwise, like F", ccw: "counter-clockwise, like F'" },
+  x: { name: "whole cube", cw: "so the front comes up on top, like R", ccw: "so the front goes down to the bottom, like R'" },
+  y: { name: "whole cube", cw: "to the left, like U", ccw: "to the right, like U'" },
+  z: { name: "whole cube", cw: "clockwise, like F", ccw: "counter-clockwise, like F'" },
+};
+
+/** One move of notation in plain words, for step-by-step study ("R' : right face down, toward you"). */
+export function describeMove(move: string): string {
+  const m = move.match(/^([RLUDFBMESxyz]|[rludfb])(w?)(2?)('?)$/);
+  if (!m) return move;
+  const [, raw, w, two, prime] = m;
+  const wide = !!w || /[rludfb]/.test(raw);
+  const f = FACE[raw.toUpperCase()] ?? FACE[raw];
+  if (!f) return move;
+  const what = wide ? `${f.name} and the middle layer with it` : f.name;
+  if (two) return `${move}: turn the ${what} twice (half turn)`;
+  return `${move}: turn the ${what} ${prime ? f.ccw : f.cw}`;
+}
+
+/** Split an algorithm into single moves (repeat groups are already written out in the data). */
+export function movesOf(alg: string): string[] {
+  return alg.split(/\s+/).filter(Boolean);
 }
 
 /** Everything the study step shows besides the moves. */

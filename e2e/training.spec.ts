@@ -1,11 +1,56 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { TWO_LOOK_PLL } from "../src/data/algorithms/two-look";
 
-test("learn a set and run a mixed review across all three skills", async ({ page }) => {
+/** Open study mode for a set and mark the first `n` cases studied (all when n is omitted). */
+async function study(page: Page, heading: string, n?: number) {
+  const set = page.locator("section", { has: page.getByRole("heading", { name: heading, exact: true }) });
+  await set.getByRole("button", { name: /Study|Continue studying/ }).click();
+  await expect(page.getByTestId("study-mode")).toBeVisible();
+  const total = await page.getByTestId("study-strip").locator("button").count();
+  for (let k = 0; k < (n ?? total); k++) {
+    await expect(page.getByTestId("study-progress")).toContainText(`${k}/${total} studied`);
+    await page.getByTestId("mark-studied").click();
+  }
+  await expect(page.getByTestId("study-progress")).toContainText(`${n ?? total}/${total} studied`);
+  await page.getByTestId("study-close").click();
+  return set;
+}
+
+test("nothing is quizzed before it is studied", async ({ page }) => {
   await page.goto("/training");
-  const set = page.locator("section", { has: page.getByRole("heading", { name: "2-Look PLL" }) });
-  await set.getByRole("button", { name: "Learn all" }).click();
-  await expect(set.getByText("6/6 learning")).toBeVisible();
+  await expect(page.getByTestId("nothing-to-quiz")).toBeVisible();
+  await expect(page.getByTestId("start-Mixed review")).toBeDisabled();
+});
+
+test("study mode: 3D demo move by move, then the case joins the quizzes", async ({ page }) => {
+  await page.goto("/training");
+  const set = page.locator("section", { has: page.getByRole("heading", { name: "Beginner's first two layers" }) });
+  await set.getByRole("button", { name: "Study", exact: true }).click();
+  await expect(page.getByTestId("study-name")).toHaveText("Corner on top, cross colour facing right");
+  await expect(page.getByTestId("study-recognition")).toContainText("R U R'");
+  // step by step: every move is explained in words
+  await expect(page.getByTestId("study-move")).toHaveCount(3);
+  await expect(page.getByTestId("study-move-text")).toContainText("R: turn the right face up");
+  await page.getByTestId("step-next").click();
+  await expect(page.getByTestId("study-move-text")).toContainText("U: turn the top layer to the left");
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("ArrowRight");
+  await expect(page.getByTestId("study-move-text")).toContainText("the corner is in");
+  await page.getByTestId("mode-watch").click();
+  await expect(page.getByRole("slider")).toBeVisible(); // speed control of the animated demo
+  await page.getByTestId("mark-studied").click();
+  // moves on to the next case
+  await expect(page.getByTestId("study-name")).toHaveText("Corner on top, cross colour facing you");
+  await expect(page.getByTestId("study-progress")).toContainText("1/8 studied");
+  await page.getByTestId("study-close").click();
+  await expect(set.getByText("1/8 studied · 1 in quizzes")).toBeVisible();
+  await expect(page.getByTestId("start-Mixed review")).toBeEnabled();
+});
+
+test("study a set and run a mixed review across all three skills", async ({ page }) => {
+  await page.goto("/training");
+  const set = await study(page, "2-Look PLL");
+  await expect(set.getByText("6/6 studied")).toBeVisible();
   await page.getByRole("spinbutton").fill("6");
   await page.getByTestId("start-Mixed review").click();
 
@@ -13,8 +58,8 @@ test("learn a set and run a mixed review across all three skills", async ({ page
   for (let i = 0; i < 6; i++) {
     await expect(page.getByText(`${i + 1} / 6`)).toBeVisible();
     await expect(page.getByText("Enter accepts the suggested grade.")).toBeHidden();
-    // brand-new recall / execution cards start with a study step
-    if (await page.getByTestId("study-done").isVisible()) await page.getByTestId("study-done").click();
+    // studied in study mode, so no extra study step inside the quiz
+    await expect(page.getByTestId("study")).toBeHidden();
     const skill = (await page.locator("span.uppercase.tracking-widest").first().textContent())!.toLowerCase();
     if (skill.startsWith("recognition")) {
       await page.keyboard.press("1");
@@ -43,19 +88,12 @@ test("learn a set and run a mixed review across all three skills", async ({ page
   expect(recallChecked || true).toBe(true);
 });
 
-test("new cards start with a study step, and 'Show algorithm' counts as a lapse", async ({ page }) => {
+test("'Show algorithm' counts as a lapse", async ({ page }) => {
   await page.goto("/training");
-  const set = page.locator("section", { has: page.getByRole("heading", { name: "2-Look OLL" }) });
-  await set.getByRole("button", { name: "Learn all" }).click();
-  await expect(set.getByText("10/10 learning")).toBeVisible();
+  await study(page, "2-Look OLL", 2);
   await page.getByTestId("start-Recall").click();
 
-  // study first: algorithm and recognition are shown before any test
-  await expect(page.getByTestId("study")).toBeVisible();
-  await expect(page.getByPlaceholder("R U R' U' …")).toBeHidden();
-  await page.getByTestId("study-done").click();
-
-  // now the test; hints reveal moves, Show algorithm reveals it in full
+  // hints reveal moves, Show algorithm reveals it in full
   await page.getByTestId("hint").click();
   await expect(page.getByTestId("hint-text")).toContainText("Using hints caps the grade at Hard");
   await page.getByTestId("show-alg").click();
@@ -71,10 +109,8 @@ test("new cards start with a study step, and 'Show algorithm' counts as a lapse"
 
 test("a wrong recall answer shows what was typed and what it leaves unsolved", async ({ page }) => {
   await page.goto("/training");
-  const set = page.locator("section", { has: page.getByRole("heading", { name: "2-Look OLL" }) });
-  await set.getByRole("button", { name: "Learn all" }).click();
+  await study(page, "2-Look OLL", 1);
   await page.getByTestId("start-Recall").click();
-  await page.getByTestId("study-done").click();
   await page.getByPlaceholder("R U R' U' …").fill("R U R’");
   await page.getByRole("button", { name: "Check" }).click();
   await expect(page.getByText("Not quite")).toBeVisible();
@@ -82,27 +118,22 @@ test("a wrong recall answer shows what was typed and what it leaves unsolved", a
   await expect(page.getByText(/break the first two layers/)).toBeVisible();
 });
 
-// Study step, technique notes, hints and recognition by algorithm work for every set, not just one.
-for (const [heading, testId] of [["2-Look OLL", "2lk-oll"], ["2-Look PLL", "2lk-pll"], ["Full PLL", "pll"], ["Full OLL", "oll"], ["F2L", "f2l"]] as const) {
+// Study notes, hints and recognition by algorithm work for every set, not just one.
+for (const [heading, testId] of [["Beginner's first two layers", "lbl"], ["2-Look OLL", "2lk-oll"], ["2-Look PLL", "2lk-pll"], ["Full PLL", "pll"], ["Full OLL", "oll"], ["F2L", "f2l"]] as const) {
   test(`${heading}: study notes, hints and algorithm-based recognition`, async ({ page }) => {
     await page.goto("/training");
-    const set = page.locator("section", { has: page.getByRole("heading", { name: heading, exact: true }) });
-    await set.getByRole("button", { name: "Learn all" }).click();
-    await expect(set.getByText(/\d+\/\d+ learning/)).toBeVisible();
+    await study(page, heading, 2);
 
     // recognition: options are algorithms (names small), all from this set
     await page.getByTestId("start-Recognition").click();
     await expect(page.getByTestId("rec-alg")).toHaveCount(4);
     await page.getByRole("button", { name: "End session" }).click();
 
-    // recall: study first with stage-specific notes, then the hint ladder starts with the technique note
+    // recall: the hint ladder starts with the case's technique note
     await page.getByTestId("start-Recall").click();
-    await expect(page.getByTestId("study")).toBeVisible();
-    await expect(page.getByTestId("study-look")).toContainText(/Look at: \S+/);
-    const note = (await page.getByTestId("study-technique").textContent())!;
-    expect(note.length).toBeGreaterThan(20);
-    await page.getByTestId("study-done").click();
     await page.getByTestId("hint").click();
+    const note = (await page.getByTestId("hint-text").textContent())!;
+    expect(note.length).toBeGreaterThan(20);
     await expect(page.getByTestId("hint-text")).toContainText(note.slice(0, 25));
     expect(testId).toBeTruthy();
   });

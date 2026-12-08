@@ -4,7 +4,7 @@
 |---|---|---|---|
 | sessions | id | createdAt | name, event "333" |
 | solves | id | sessionId, createdAt, [sessionId+createdAt], caseId (v2) | timeMs, penalty (none/+2/DNF), scramble, scrambleSource (cubing.js / case-setup / imported), scrambleVersion, caseId?, splits? {cross,f2l,oll,pll}, inputDevice (keyboard / touch / smart-timer / smart-cube), comment |
-| userAlgorithms | caseId | status | status ladder unlearned→mastered, preferredAlg, notes |
+| userAlgorithms | caseId | status | status ladder unlearned→mastered, preferredAlg, notes, studiedAt (set in study mode; only studied cases are quizzed) |
 | reviewCards | id (`caseId:skill`) | caseId, skill, card.due | FSRS card per case per skill (recognition/recall/execution) |
 | reviewLogs | id | caseId, skill, createdAt | grade, ms, mistakes |
 | crossAttempts (v3) | id | createdAt, mode | mode (inspection/drill), color, scramble, plan, solved, length, optimal, ms |
@@ -21,7 +21,7 @@ Settings (incl. key bindings, current session, training mode) live in localStora
 `dailyPlans` (key `date`, local day): `{ date, minutes, completed: string[], updatedAt }`. The plan itself is derived from the other tables on every load; only the chosen length and completed item ids are stored. XP, level, streak, quests and achievements are derived too (nothing to drift).
 
 ## v5
-`profile` (key `id` = "me"): `{ goalMs, startAvgMs, cross, f2l, dailyMinutes, claimed[], proved[], completedAt }`. Written by the onboarding; it also seeds `reviewCards` (recall 4 d, recognition 3 d) and `userAlgorithms` for known cases.
+`profile` (key `id` = "me"): `{ goalMs, startAvgMs, cross, f2l, dailyMinutes, claimed[], proved[], optIn[], completedAt }`. `f2l` picks the training track (`layer-by-layer` = beginner's method); `optIn` lists sets outside the method the user added (e.g. CFOP F2L). Written by the onboarding; it also seeds `reviewCards` (recall 4 d, recognition 3 d) and `userAlgorithms` for known cases.
 
 ## Accounts and sync (Supabase)
 `supabase/migrations/0001_user_data.sql`: one generic table `user_data(user_id, kind, id, data jsonb, deleted, updated_at)` with row-level security (each user sees only their rows). `kind` is the Dexie table name, `id` its primary key. Deletes are tombstones; last write wins; `updated_at` is set by the server and is the pull cursor.

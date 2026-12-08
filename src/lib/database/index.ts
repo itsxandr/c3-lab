@@ -46,6 +46,8 @@ export interface UserAlgorithmRow {
   status: "unlearned" | "learning" | "recognized" | "memorized" | "consistent" | "mastered";
   preferredAlg?: string;
   notes?: string;
+  /** when the case was studied (3D demo / step by step). Only studied cases are quizzed. */
+  studiedAt?: number;
   updatedAt: number;
 }
 
@@ -270,6 +272,28 @@ export async function setLearning(caseIds: string[], learning: boolean, d = db()
   });
 }
 
+/** Mark cases as studied: they join the reviews (status "learning") and may now be quizzed. */
+export async function markStudied(caseIds: string[], d = db()) {
+  const now = Date.now();
+  await d.transaction("rw", d.userAlgorithms, async () => {
+    for (const caseId of caseIds) {
+      const cur = await d.userAlgorithms.get(caseId);
+      const status = !cur || cur.status === "unlearned" ? "learning" : cur.status;
+      await d.userAlgorithms.put({ ...(cur ?? { caseId }), caseId, status, studiedAt: cur?.studiedAt ?? now, updatedAt: now });
+    }
+  });
+}
+
+/** Add or remove an algorithm set outside the user's method (e.g. CFOP F2L for a beginner's-method solver). */
+export async function setSetOptIn(setId: string, on: boolean, d = db()) {
+  const cur = await d.profile.get("me");
+  if (!cur) return;
+  const optIn = new Set(cur.optIn ?? []);
+  if (on) optIn.add(setId);
+  else optIn.delete(setId);
+  await d.profile.put({ ...cur, optIn: [...optIn], updatedAt: Date.now() });
+}
+
 export async function learningCaseIds(d = db()): Promise<string[]> {
   return (await d.userAlgorithms.toArray()).filter((u) => u.status !== "unlearned").map((u) => u.caseId);
 }
@@ -337,11 +361,13 @@ export async function saveOnboarding(profile: Profile, memorized: string[], lear
       const cards = await d.reviewCards.where("caseId").equals(caseId).toArray();
       const status = _deriveStatus(true, Object.fromEntries(cards.map((c) => [c.skill, c.card])));
       const cur = await d.userAlgorithms.get(caseId);
-      await d.userAlgorithms.put({ ...(cur ?? { caseId }), caseId, status, updatedAt: now.getTime() });
+      await d.userAlgorithms.put({ ...(cur ?? { caseId }), caseId, status, studiedAt: cur?.studiedAt ?? now.getTime(), updatedAt: now.getTime() });
     }
+    // claimed but not proved: the user says they know it, so it counts as studied and goes straight to reviews
     for (const caseId of learning) {
       const cur = await d.userAlgorithms.get(caseId);
-      if (!cur || cur.status === "unlearned") await d.userAlgorithms.put({ ...(cur ?? { caseId }), caseId, status: "learning", updatedAt: now.getTime() });
+      const status = !cur || cur.status === "unlearned" ? "learning" : cur.status;
+      await d.userAlgorithms.put({ ...(cur ?? { caseId }), caseId, status, studiedAt: cur?.studiedAt ?? now.getTime(), updatedAt: now.getTime() });
     }
   });
 }

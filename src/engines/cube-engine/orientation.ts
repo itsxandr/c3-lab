@@ -64,6 +64,8 @@ export function viewerFaces(bottom: BottomColor): { U: CubeColor; D: CubeColor; 
 /** Where to look for a stage of the solve, in words. */
 export function lookAtHint(stage: string | undefined): string {
   switch (stage) {
+    case "lbl":
+      return "Front-right: the slot between the front and right faces, and the top-layer pieces right above it.";
     case "f2l":
       return "Front-right slot: the corner and edge between the front and right faces.";
     case "oll":
