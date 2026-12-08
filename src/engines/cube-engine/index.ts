@@ -94,6 +94,15 @@ export async function isF2LSolved(p: KPattern): Promise<boolean> {
   return piecesHome(n, "EDGES", L.f2lEdges) && piecesHome(n, "CORNERS", L.f2lCorners);
 }
 
+/** First layer (cross + the four bottom corners) solved, after normalising orientation. */
+export async function isFirstLayerSolved(p: KPattern): Promise<boolean> {
+  const kp = await getKPuzzle();
+  const d = kp.defaultPattern().applyAlg(new Alg("D"));
+  const moved = (o: "EDGES" | "CORNERS") => d.patternData[o].pieces.map((v, i) => (v !== i ? i : -1)).filter((i) => i >= 0);
+  const n = normalizeOrientation(p);
+  return piecesHome(n, "EDGES", moved("EDGES")) && piecesHome(n, "CORNERS", moved("CORNERS"));
+}
+
 /** Cross (D-layer edges) solved, after normalising orientation. */
 export async function isCrossSolved(p: KPattern): Promise<boolean> {
   const kp = await getKPuzzle();

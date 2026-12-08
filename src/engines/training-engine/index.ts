@@ -66,7 +66,7 @@ const AUFS = ["", "U", "U2", "U'"];
 export function presentCase(c: AlgorithmCase, rng: () => number = Math.random): string {
   const pick = () => AUFS[Math.floor(rng() * 4)];
   const core = c.setup ?? invertAlg(c.algs[0]);
-  if (c.stage === "f2l") return core; // F2L cases: keep slot at front-right
+  if (c.stage === "f2l" || c.stage === "lbl") return core; // slot cases: keep the slot at front-right
   return `${pick()} ${core} ${pick()}`.trim();
 }
 

@@ -9,11 +9,11 @@ import { buildPlan, type PlanItem } from "@/engines/coach-engine/plan";
 import { achievements, activeDays, computeXp, dailyQuests, levelFromXp, streaks, type GameInputs } from "@/engines/coach-engine/gamification";
 import { evaluateRank, roadToSub20 } from "@/engines/coach-engine/progress";
 import { assumedLessons, DEFAULT_GOAL_MS } from "@/engines/coach-engine/profile";
+import { activeCaseIds, activeSetIds, quizzableCaseIds, trackFor } from "@/engines/training-engine/curriculum";
 import { bestAverage, bestSingle } from "@/engines/timer-engine";
 import { db } from "@/lib/database";
 
 export const DEFAULT_PLAN_MINUTES = 35;
-const CURRICULUM = ["2lk-oll", "2lk-pll", "pll", "oll"];
 const PLAN_LENGTHS = [10, 20, 35, 45, 60, 90];
 
 export function useCoach() {
@@ -54,21 +54,27 @@ export function useCoach() {
     }
     const rank = evaluateRank({ bestAo12, cross, lessonsDone: [...lessons.map((l) => l.lessonId), ...assumedLessons(profile)], memorized, assumedCrossOk: !!profile && profile.cross !== "none" });
 
-    const learning = userAlgs.filter((u) => u.status !== "unlearned").map((u) => u.caseId);
+    // only what the user's method covers (plus sets they added), and only cases they have studied
+    const active = activeCaseIds(profile);
+    const learning = quizzableCaseIds({ userAlgs, cardCaseIds: cards.map((c) => c.caseId), active });
+    // started = studied or has review history; old "Learn all" rows with neither still need study
+    const reviewed = new Set(cards.map((c) => c.caseId));
+    const started = new Set(userAlgs.filter((u) => u.studiedAt != null || reviewed.has(u.caseId)).map((u) => u.caseId));
     // due cards plus up to 10 first-time cards for cases you are learning (same default as the Training page)
     const dueReviews = buildQueue({ learning, cards, now, newLimit: 10 }).length;
     const recallLogs = logs.filter((l) => l.skill === "recall").slice(-30);
     const recallAccuracy = recallLogs.length >= 5 ? recallLogs.filter((l) => l.grade >= 2).length / recallLogs.length : null;
     const weak = weakCases(logs, nameOf, now);
-    // the next two sets in the curriculum that still have unlearned cases (2-look first, then full PLL, then OLL)
-    const sets = CURRICULUM.filter((sid) => ALL_SETS.find((s) => s.id === sid)!.cases.some((x) => !learning.includes(x.id))).slice(0, 2);
+    // the next two sets of the user's curriculum that still have cases to study (CFOP F2L is the coach's own
+    // "F2L practice" item, so it is not offered as an algorithm to learn here)
+    const sets = activeSetIds(profile).filter((sid) => sid !== "f2l" && ALL_SETS.find((s) => s.id === sid)!.cases.some((x) => !started.has(x.id))).slice(0, 2);
     const nextCases = sets.flatMap((sid) => {
-      const c = ALL_SETS.find((s) => s.id === sid)!.cases.find((x) => !learning.includes(x.id));
+      const c = ALL_SETS.find((s) => s.id === sid)!.cases.find((x) => !started.has(x.id));
       return c ? [{ id: c.id, name: `${ALL_SETS.find((s) => s.id === sid)!.label} · ${c.name}`, setId: sid }] : [];
     });
     const newToday = userAlgs.filter((u) => u.status === "learning" && dayKey(u.updatedAt) === today).length;
     const shares = stageShares(solves);
-    const plan: PlanItem[] = buildPlan({ rank: rank.rank, dueReviews, recallAccuracy, stageShares: shares, cross, weak, nextCases, newToday, solveCount: solves.length }, minutes);
+    const plan: PlanItem[] = buildPlan({ rank: rank.rank, dueReviews, recallAccuracy, stageShares: shares, cross, weak, nextCases, newToday, solveCount: solves.length, beginner: trackFor(profile) === "beginner" }, minutes);
 
     const planItemsCompleted = plans.map((p) => ({ date: p.date, count: p.completed.length }));
     const game: GameInputs = {

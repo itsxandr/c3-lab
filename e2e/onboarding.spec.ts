@@ -56,5 +56,40 @@ test("onboarding sets goal, level and known algorithms, and the plan follows", a
 
   await page.goto("/training");
   const set = page.locator("section", { has: page.getByRole("heading", { name: "2-Look PLL" }) });
-  await expect(set.getByText("6/6 learning")).toBeVisible();
+  await expect(set.getByText("6/6 studied · 6 in quizzes")).toBeVisible();
+});
+
+test("beginner's method: no CFOP F2L in onboarding or training unless added", async ({ page }) => {
+  await page.goto("/onboarding");
+  await page.getByTestId("goal-20").click();
+  await page.getByTestId("next").click();
+  await page.getByTestId("level-52000").click();
+  await page.getByTestId("next").click();
+  await page.getByTestId("f2l-layer-by-layer").click();
+  await page.getByTestId("next").click();
+  // the known-algorithms step offers the beginner's set, not the 41 F2L cases
+  await expect(page.getByTestId("tab-f2l")).toHaveCount(0);
+  await expect(page.getByTestId("tab-lbl")).toBeVisible();
+  await page.getByTestId("to-test").click();
+  await page.getByTestId("finish").click();
+  await expect(page).toHaveURL("/");
+  await expect(page.getByTestId("plan-items")).toContainText("First two layers practice");
+  await expect(page.getByTestId("plan-items")).not.toContainText("F2L practice");
+
+  await page.goto("/training");
+  await expect(page.getByTestId("method-banner")).toContainText("Beginner's method");
+  await expect(page.getByTestId("set-lbl")).toBeVisible();
+  await expect(page.getByTestId("set-f2l")).toHaveCount(0);
+  await expect(page.getByTestId("set-pll")).toHaveCount(0);
+  await expect(page.getByTestId("more-sets")).toContainText("F2L");
+
+  // the coach's "learn next" opens study mode on the first beginner case
+  await page.goto("/");
+  await page.getByTestId("plan-items").getByText(/Learn: Beginner's first two layers/).first().click();
+  await expect(page.getByTestId("study-name")).toHaveText("Corner on top, cross colour facing right");
+  await page.getByTestId("study-close").click();
+
+  // opting in brings F2L back
+  await page.getByTestId("add-f2l").click();
+  await expect(page.getByTestId("set-f2l")).toBeVisible();
 });

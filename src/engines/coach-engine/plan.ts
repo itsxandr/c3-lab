@@ -34,6 +34,8 @@ export interface PlanInputs {
   newToday: number;
   /** total solves recorded so far */
   solveCount: number;
+  /** solves the first two layers with the beginner's method (layer by layer), not CFOP F2L */
+  beginner?: boolean;
 }
 
 export const EXPECTED_SHARES = { cross: 0.1, f2l: 0.5, oll: 0.15, pll: 0.15 };
@@ -81,10 +83,13 @@ export function buildPlan(inp: PlanInputs, budget: number): PlanItem[] {
       : "Plan all four cross edges in inspection before turning.";
   items.push({ id: "cross", kind: "cross", title: "Cross practice", reason: crossReason, minutes: 0, target: [], link: "/learn/cross-lab", weight: wCross, anchor: false });
 
+  const f2lName = inp.beginner ? "First two layers" : "F2L";
   const f2lReason = sh && sh.f2l > EXPECTED_SHARES.f2l + 0.05
-    ? `F2L takes ${(sh.f2l * 100).toFixed(0)}% of your solve time, the biggest block to cut.`
-    : "Pair and insert corner-edge pairs without rotations.";
-  items.push({ id: "f2l", kind: "f2l", title: "F2L practice", reason: f2lReason, minutes: 0, target: [], link: "/training", weight: wF2l, anchor: false });
+    ? `${f2lName} takes ${(sh.f2l * 100).toFixed(0)}% of your solve time, the biggest block to cut.`
+    : inp.beginner
+      ? "Beginner's method: bottom corners, then middle-layer edges. Study the cases, then drill them."
+      : "Pair and insert corner-edge pairs without rotations.";
+  items.push({ id: "f2l", kind: "f2l", title: `${f2lName} practice`, reason: f2lReason, minutes: 0, target: [], link: "/training", weight: wF2l, anchor: false });
 
   // --- weak-case drills ---
   const recogWeak = inp.weak.filter((w) => w.focus === "recognition");
@@ -103,7 +108,7 @@ export function buildPlan(inp: PlanInputs, budget: number): PlanItem[] {
   const allowNew = Math.max(0, MAX_NEW_PER_DAY - inp.newToday);
   if (allowNew > 0 && reviewLoadLow && recallOk) {
     for (const c of inp.nextCases.slice(0, allowNew)) {
-      items.push({ id: `learn-${c.id}`, kind: "learn-new", title: `Learn: ${c.name}`, reason: "Next case in your curriculum. Learn it, then it joins your reviews.", minutes: 0, target: [c.id], link: `/cube-lab?case=${c.id}`, weight: Math.max(8, wLL / Math.max(1, Math.min(allowNew, inp.nextCases.length))), anchor: false });
+      items.push({ id: `learn-${c.id}`, kind: "learn-new", title: `Learn: ${c.name}`, reason: "Next case in your curriculum. Study it (3D demo, move by move), then it joins your quizzes.", minutes: 0, target: [c.id], link: `/training?study=${c.id}`, weight: Math.max(8, wLL / Math.max(1, Math.min(allowNew, inp.nextCases.length))), anchor: false });
     }
   }
 

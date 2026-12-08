@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-export const Stage = z.enum(["cross", "f2l", "oll", "pll", "2lk-oll", "2lk-pll"]);
+export const Stage = z.enum(["cross", "lbl", "f2l", "oll", "pll", "2lk-oll", "2lk-pll"]);
 export type Stage = z.infer<typeof Stage>;
 
 /**

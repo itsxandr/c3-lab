@@ -13,7 +13,7 @@ import { recordReview } from "@/lib/database";
 import { caseSetupScramble } from "@/engines/scramble-engine";
 import { CaseView } from "./case-view";
 import { CaseThumb } from "./case-thumb";
-import { hintLadder, studyNotes } from "@/engines/training-engine/help";
+import { hintLadder, stageLabel, studyNotes } from "@/engines/training-engine/help";
 
 const GRADES: Grade[] = [Rating.Again, Rating.Hard, Rating.Good, Rating.Easy];
 
@@ -39,10 +39,10 @@ function sameAlg(stored: string[], alg: string) {
 }
 
 function label(c: AlgorithmCase) {
-  return `${c.stage.toUpperCase().replace("2LK-", "2-look ")} · ${c.name}`;
+  return `${stageLabel(c.stage)} · ${c.name}`;
 }
 
-export function ReviewSession({ items, onDone }: { items: QueueItem[]; onDone: (graded: number) => void }) {
+export function ReviewSession({ items, studied, onDone }: { items: QueueItem[]; studied?: Set<string>; onDone: (graded: number) => void }) {
   const [i, setI] = useState(0);
   const [graded, setGraded] = useState(0);
   const item = items[i];
@@ -50,12 +50,12 @@ export function ReviewSession({ items, onDone }: { items: QueueItem[]; onDone: (
   const setup = useMemo(() => (c ? presentCase(c) : ""), [c, i]); // eslint-disable-line react-hooks/exhaustive-deps
   const [result, setResult] = useState<Result | null>(null);
   const [peek, setPeek] = useState<Peek>({ i: -1, full: false, hints: 0 });
-  const [studied, setStudied] = useState(-1);
+  const [studiedStep, setStudiedStep] = useState(-1);
   const now = peek.i === i ? peek : { i, full: false, hints: 0 };
   const showPeek = () => setPeek({ ...now, i, full: true });
   const moreHint = () => setPeek({ ...now, i, hints: now.hints + 1 });
-  // First time a recall / execution card shows up the user cannot know the algorithm yet: study first.
-  const needsStudy = !!item && item.isNew && item.skill !== "recognition" && studied !== i;
+  // First recall / execution card of a case the user never went through in study mode: a short study step.
+  const needsStudy = !!item && item.isNew && item.skill !== "recognition" && studiedStep !== i && !studied?.has(item.caseId);
   const answer = (r: Result) =>
     setResult(
       now.full
@@ -127,9 +127,9 @@ export function ReviewSession({ items, onDone }: { items: QueueItem[]; onDone: (
             </div>
             <div className="flex items-center gap-3">
               <CaseThumb c={c} className="w-24 shrink-0" />
-              <p className="text-xs text-muted">{c.stage === "f2l" ? "Flat view of the cube: the pair to solve is in the front-right slot." : "Top view: what you see looking down at the last layer."} Watch the cube on the left, try it with your hands, then continue.</p>
+              <p className="text-xs text-muted">{c.stage === "f2l" || c.stage === "lbl" ? "Flat view of the cube: the pair to solve is in the front-right slot." : "Top view: what you see looking down at the last layer."} Watch the cube on the left, try it with your hands, then continue.</p>
             </div>
-            <Button variant="primary" onClick={() => setStudied(i)} data-testid="study-done">I&apos;ve studied it, test me</Button>
+            <Button variant="primary" onClick={() => setStudiedStep(i)} data-testid="study-done">I&apos;ve studied it, test me</Button>
           </div>
         )}
         {!result && !needsStudy && item.skill === "recognition" && <Recognition key={i} c={c} onAnswer={setResult} />}
@@ -171,7 +171,7 @@ function useStartTime() {
 }
 
 function Recognition({ c, onAnswer }: { c: AlgorithmCase; onAnswer: (r: Result) => void }) {
-  const opts = useMemo(() => recognitionOptions(c, ALL_CASES), [c]);
+  const opts = useMemo(() => recognitionOptions(c, ALL_CASES), [c]); // distractors come from the same set only
   const start = useStartTime();
   const answer = useCallback(
     (o: AlgorithmCase) => onAnswer({ correct: o.id === c.id, ms: performance.now() - start.current, detail: o.id === c.id ? undefined : `You picked ${o.name}.` }),

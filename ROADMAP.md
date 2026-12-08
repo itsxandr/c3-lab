@@ -23,3 +23,8 @@ Later: Bluetooth smart timer & smart cube, TNoodle, competition mode.
 
 ## Accounts (2026-12-05)
 Sign up / sign in (email + password, reset), per-user sync of solves, sessions, algorithm progress, reviews, lessons, plans and profile. Local data moves into the account on first sign-in.
+
+## Training follows your method, study first (2026-12-08)
+- Onboarding's "how do you solve the first two layers" answer now drives Training, the coach and the known-algorithms step. Beginner's method: beginner's first-two-layers set (bottom corners, middle edges) + 2-look last layer; CFOP F2L, full PLL and full OLL only when added under More sets.
+- New canonical set `lbl` (8 cases, stage `lbl`, goal `first-layer` / `f2l`), cube-state tested in tests/algorithms.test.ts.
+- Study mode: 3D demo, move by move with each move in words, or animated; "I've studied it" puts a case into the quizzes. Nothing is quizzed before it is studied (onboarding claims count as studied).

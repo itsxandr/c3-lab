@@ -23,11 +23,16 @@ test("dashboard shows the starter plan, completing an item earns XP, budget re-f
   await expect(page.getByTestId("achievements").locator("li").first()).toBeVisible();
 });
 
-test("learning a set puts due reviews into the plan", async ({ page }) => {
+test("studying a set puts due reviews into the plan", async ({ page }) => {
   await page.goto("/training");
   const set = page.locator("section", { has: page.getByRole("heading", { name: "2-Look PLL" }) });
-  await set.getByRole("button", { name: "Learn all" }).click();
-  await expect(set.getByText("6/6 learning")).toBeVisible();
+  await set.getByRole("button", { name: "Study", exact: true }).click();
+  for (let k = 0; k < 6; k++) {
+    await expect(page.getByTestId("study-progress")).toContainText(`${k}/6 studied`);
+    await page.getByTestId("mark-studied").click();
+  }
+  await page.getByTestId("study-close").click();
+  await expect(set.getByText("6/6 studied")).toBeVisible();
   await page.goto("/");
   await expect(page.getByTestId("plan-items")).toContainText(/Review \d+ due card/);
   await expect(page.getByTestId("plan-item").first()).toHaveAttribute("data-kind", "review");
