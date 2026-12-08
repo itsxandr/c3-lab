@@ -57,7 +57,9 @@ export function useCoach() {
     // only what the user's method covers (plus sets they added), and only cases they have studied
     const active = activeCaseIds(profile);
     const learning = quizzableCaseIds({ userAlgs, cardCaseIds: cards.map((c) => c.caseId), active });
-    const started = new Set(userAlgs.filter((u) => u.status !== "unlearned" || u.studiedAt != null).map((u) => u.caseId));
+    // started = studied or has review history; old "Learn all" rows with neither still need study
+    const reviewed = new Set(cards.map((c) => c.caseId));
+    const started = new Set(userAlgs.filter((u) => u.studiedAt != null || reviewed.has(u.caseId)).map((u) => u.caseId));
     // due cards plus up to 10 first-time cards for cases you are learning (same default as the Training page)
     const dueReviews = buildQueue({ learning, cards, now, newLimit: 10 }).length;
     const recallLogs = logs.filter((l) => l.skill === "recall").slice(-30);
